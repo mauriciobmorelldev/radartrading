@@ -12,7 +12,7 @@ function funding(rates,marks=[]){
  }
  return pay;
 }
-function simulate(b,pay,rows,initial=250,slippage=slip,risk=.02,adjust='base',plans=null,missed=null){
+function simulate(b,pay,rows,initial=250,slippage=slip,risk=.02,adjust='base',plans=null,missed=null,rejected=[]){
  const now=b.at(-1)[0]+m,log=[],counts=new Map(),latest={};
  let balance=initial,next=0,peak=initial,dd=0,active=null,skipped=0;
  for(const sig of rows){
@@ -21,22 +21,22 @@ function simulate(b,pay,rows,initial=250,slippage=slip,risk=.02,adjust='base',pl
   assert(index>=0&&Number.isInteger(index));
   const stopFill=stop*(1-s*slip),unit=s*(L-stopFill)+maker*L+taker*stopFill;
   const budget=typeof risk==='function'?risk(sig,1-balance/peak,{balance,unit}):risk;
-  if(budget===0)continue;
+  if(budget===0){rejected.push({t,id,s,reason:'Protección de capital'});continue}
   assert(Number.isFinite(budget)&&budget>0&&budget<=1);
   const q=Math.floor(Math.min(balance*maxMargin*leverage/L,balance*budget/unit)*1000)/1000;
   const plan={...sig,budget,stop,initialStop:stop,qty:q,margin:L*q/leverage,loss:q*unit,gain:q*(s*(target-L)-(target+L)*maker),
    be:(L*(1+s*maker))/((1-s*taker)*(1-s*slip)),trace:[]};
   latest[id]=plan;
-  if(t<next||(counts.get(monday(t))||0)>=maxWeekly){plan.status='Omitida';continue}
-  if(q*L<50){plan.status='Saldo insuficiente';skipped++;continue}
+  if(t<next||(counts.get(monday(t))||0)>=maxWeekly){rejected.push({t,id,s,reason:t<next?'Otra orden o posición activa':'Límite de 8 entradas semanales'});plan.status='Omitida';continue}
+  if(q*L<50){rejected.push({t,id,s,reason:'El riesgo o margen disponible no cubre el mínimo de 50 USDT'});plan.status='Saldo insuficiente';skipped++;continue}
   if(plans)plans.push(plan);
-  if(missed?.has(require('./delay.cjs').key(sig))){plan.status='Descartada';continue}
+  if(missed?.has(require('./delay.cjs').key(sig))){rejected.push({t:t+m,id,s,reason:'El precio cruzó la entrada antes de 30 s'});plan.status='Descartada';continue}
   const span=Math.min(b.length-index,(sig.until-t)/m);
   const f=span?fillEntry(b,{index,side:s,level:L,tick:.1},true,span,true):null;
   let until=sig.until;
   if(id!=='A')for(let j=index;j<(f?.index??index+span);j++)if(s*(b[j][s===1?2:3]-target)>=0){until=b[j][0]+m;break}
   if(!f||b[f.index][0]>=until){
-   next=until;plan.until=until;plan.status=now<until?'Pendiente':'Vencida';if(now<until)active=plan;continue;
+   if(now>=until)rejected.push({t:until,id,s,reason:until<sig.until?'Objetivo alcanzado antes de entrar':'Venció sin ejecución'});next=until;plan.until=until;plan.status=now<until?'Pendiente':'Vencida';if(now<until)active=plan;continue;
   }
   const fill=b[f.index][0],w=monday(fill);
   counts.set(w,1+(counts.get(w)||0));

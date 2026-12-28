@@ -3,7 +3,7 @@ const {combined}=require('./impulso-riesgo.cjs');
 function preview(b){
  const end=b.at(-1)[0]+m, price=b.at(-1)[4];
  const due=new Map();
- for(const [id,n,window] of [['C',5,2],['F3.2',15,5],['Impulso',60,10]]){
+ for(const [id,n,window] of [['C',5,2],['F3.2',15,5],['K',15,5],['Impulso',60,10]]){
   const left=n-end/m%n;
   if(left<=window)due.set(id,end+left*m);
  }
@@ -14,7 +14,7 @@ function preview(b){
  for(let t=end;t<Math.max(...due.values());t+=m)p.push([t,price,price,price,price,0]);
  const cs=due.has('C')?detect(p,first).rows:[];
  const seen=new Set(),out=[];
- for(const {id,t,s} of combined(p,end+1,cs)){
+ for(const {id,t,s} of combined(p,end+1,cs).concat(due.has("K")?require("./k.cjs").generate(p,Math.floor(end/day)*day).filter(x=>x.t>end):[])){
   if(t!==due.get(id)||seen.has(id+s))continue;
   seen.add(id+s);out.push({id,t,s});
  }

@@ -1,7 +1,7 @@
 const {engine,base}=require('./engine.cjs'),assert=require('node:assert/strict');
 (async()=>{
 const run=engine(null,async()=>[[base,100,101,99,100,1]]);
-const a=await run(base);assert.equal(a.accounts.length,7);assert.equal(a.end,base);
+const a=await run(base);assert.equal(a.accounts.length,8);assert.equal(a.end,base);
 assert.equal((await run(base+60000)).end,base+60000);
 assert.equal(require('./api/radar.js') instanceof Function,true);
 const {minimum}=require('./radar-calidad.cjs');
@@ -30,5 +30,17 @@ for(const ms of [15000,45000,null]){
  else if(ms)assert.equal(a[6].active.status,'Abierta');
  else assert.equal(a[6].blocked,t);
 }
+const {eighth}=require('./radar-calidad.cjs');
+const k={...signal,t:eighth,id:'K',until:eighth+3600000,target:81200};
+const sample=b.map(([at,...v])=>[at-t+eighth,...v]);
+const check=(rows,other=[k],missed=new Set())=>build(sample,new Map(),rows,t,t,t,t,t,{missed},other).accounts;
+assert.deepEqual(Object.keys(a.diag).sort(),['C','F3.2','Impulso','K']);
+assert(!check([])[6].active);
+assert.equal(check([])[7].active.id,'K');
+const shared=check([{...signal,t:eighth}])[7];
+assert.equal(shared.active.id,'Impulso');
+assert.equal(shared.rejected[0].reason,'Otra orden o posición activa');
+assert.match(check([], [k],new Set([require('./delay.cjs').key(k)]))[7].rejected[0].reason,/30 s/);
+assert.match(check([],[{...k,R:4000}])[7].rejected[0].reason,/50 USDT/);
 console.log('OK');
 })();

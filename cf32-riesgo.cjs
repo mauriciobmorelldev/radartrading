@@ -8,7 +8,7 @@ assert.deepEqual(candidate.c,{expand:false,withC:true,tf:15,trend:1,rr:4,min:.00
 const modes=['0.5%','1%','1.5%','2%','dinamico'];
 const dynamic=v=>Math.min(.02,Math.max(.005,.01/v));
 const budget=mode=>mode==='dinamico'?x=>dynamic(x.relative):parseFloat(mode)/100;
-function signals(b,from,cSignals){
+function signals(b,from,cSignals,diag){
  const base=b[0][0],f=group(b,15),h=group(b,60);
  assert.equal(base%day,0);
  const e=ema(f.map(x=>x[4]),20),hist=macdHistogram(f);
@@ -30,6 +30,22 @@ function signals(b,from,cSignals){
   total+=rel[i]-(rel[i-2880]||0);
   prior+=(vol[i-1]||0)-(vol[i-21]||0);
   const hour=new Date(t).getUTCHours();
+  if(diag&&i===f.length-1){
+   const s=Math.sign(c-o),k=Math.floor((i+1)/4)-1,w=j=>s*f[j][s>0?3:2];
+   const L=s*Math.floor(s*(e[i-1]+c)*5+1e-6)/10,outer=s*Math.min(w(i),w(i-1));
+   const R=Math.ceil(Math.max(s*(L-outer)+.1,.00165*L,.45*atr)*10-1e-7)/10,stop=L-s*R;
+   diag['F3.2']={t,s,checks:[
+    ['Cierre de 04:00 a 17:45 ART',hour>=7&&hour<21],
+    ['Vela alineada con EMA20 y EMA50 de 1 h',s!==0&&Math.sign(fast[k]-slow[k])===s],
+    ['Histograma MACD a favor',s*hist[i]>0],
+    ['Precio a favor del VWAP',s*(c-(v?pv/v:c))>0],
+    ['Pendiente y cierre previo a favor de EMA20',s*(e[i-1]-e[i-4])>0&&s*(f[i-1][4]-e[i-1])>0],
+    ['Toque y recuperación de EMA20',w(i)<=s*e[i-1]&&s*(c-e[i-1])>0],
+    ['Volumen '+(2000*volume/(prior||1)).toFixed(0)+'% de la media · mínimo 80%',20*volume/(prior||1)>=.8],
+    ['Entrada válida, stop < 3,5% y objetivo ≥ 0,5%',s*(c-L)>0&&s*(L-outer)>0&&R/L<.035&&4*R>=L*.005-1e-7&&s*(L+s*4*R-c)>0],
+    ['Costo estimado ≤ 20% de 1R',R>0&&(maker*L+stop*slip+taker*stop*(1-s*slip))/R<=.2]
+   ]};
+  }
   if(t<from||hour<7||hour>=21||i<2880)continue;
   const s=Math.sign(c-o),k=Math.floor((i+1)/4)-1;
   if(!s||Math.sign(fast[k]-slow[k])!==s||s*hist[i]<=0)continue;

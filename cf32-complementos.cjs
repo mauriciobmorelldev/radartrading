@@ -4,7 +4,7 @@ const families=['Canal','Barrida','Banda','Impulso','Cruce','Compresion'];
 const variants=[];
 for(const id of families)for(const tf of [15,60])for(const gated of [0,1])for(const width of [1.5,2.5])for(const rr of [2,4])variants.push({id,tf,gated,width,rr,key:[id,tf,gated,width,rr].join('_')});
 const budget=x=>dynamic(x.relative);
-function generate(b,start){
+function generate(b,start,diag){
  const out=new Map(variants.map(x=>[x.key,[]])),rel=[];
  for(const tf of [15,60]){
  const a=group(b,tf),c=a.map(x=>x[4]),fast=ema(c,12),slow=ema(c,48);
@@ -18,6 +18,14 @@ function generate(b,start){
  let hi=-Infinity,lo=Infinity,sum=0,sq=0;
  for(let j=i-20;j<i;j++){hi=Math.max(hi,a[j][2]);lo=Math.min(lo,a[j][3]);sum+=c[j];sq+=c[j]**2}
  const mean=sum/20,band=2*Math.sqrt(Math.max(0,sq/20-mean**2)),trend=Math.sign(fast[i]-slow[i]);
+ if(diag&&tf===60&&i===a.length-1){
+   const s=Math.sign(p-o),L=s*Math.floor(s*(p-s*.3*atr)*10)/10;
+   const R=Math.ceil(Math.max(.0041*L,1.5*atr)*10)/10;
+   diag.Impulso={t,s,checks:[
+    ['Cuerpo '+Math.abs(p-o).toFixed(1)+' USDT · requiere más de '+(1.25*last).toFixed(1),Math.abs(p-o)>1.25*last],
+    ['Stop ≤ 3% de la entrada',L>0&&R/L<=.03]
+   ]};
+ }
  const sides=[p>hi?1:p<lo?-1:0,l<lo&&p>lo&&p>o?1:h>hi&&p<hi&&p<o?-1:0,
  l<mean-band&&p>mean-band&&p>o?1:h>mean+band&&p<mean+band&&p<o?-1:0,
  Math.abs(p-o)>1.25*last?Math.sign(p-o):0,trend!==Math.sign(fast[i-1]-slow[i-1])?trend:0,

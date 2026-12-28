@@ -4,7 +4,7 @@ const {macdLine,ema,macdHistogram}=require('./btc-futures-signals.cjs');
 const {A,C,F,capital,leverage,maxMargin,maxWeekly}=require('./btc-acf-v1.json');
 const {maker,taker,slip}=A,minute=60000,day=1440*minute,dir=path.join(__dirname,'resultados-retest-btc-1m');
 const {replay,monday}=require('./btc-a-mejoras.cjs');
-function detect(b,first){
+function detect(b,first,diag){
  const base=b[0][0],last=b.length,rows=[];
  assert(base%day===0&&first%15===0);
  const {earlier,ordersFor}=require('./btc-estrategia-a.cjs'),{radar}=require('./radar-mercado.cjs');
@@ -48,27 +48,41 @@ function detect(b,first){
   }
   return s*nearest;
  }
+ const current=f.length-1,at=base+f.length*5*minute;
+ function stage(i,s,n,reason){
+  if(!diag||i<current-12||n<(diag.C?.stage||0))return;
+  const labels=['Tendencias de 1 h y 4 h alineadas','Precio en mitad favorable del rango','Barrida y recuperación de 12 velas','Divergencia del MACD','Quiebre con cuerpo suficiente','Tendencia confirmada al cierre','FVG vigente','Entrada, stop y costos válidos','Liquidez con retorno neto ≥ 1,5R'];
+  diag.C={t:at,s,stage:n,origin:f[i][0],checks:labels.map((l,j)=>[j===n&&reason?reason:l,j<n?true:j===n?false:null])};
+ }
  for(let i=first/tf;i<f.length;i++){
   const s=H(i*tf);
+  if(i===current)stage(i,s,0);
   if(!s||F(i*tf)!==s)continue;
   const lo=j=>s*f[j][s>0?3:2],hi=j=>s*f[j][s>0?2:3],cl=j=>s*f[j][4],op=j=>s*f[j][1];
   let low=Infinity,high=-Infinity,body=0;
   for(let j=i-24;j<i;j++){low=Math.min(low,lo(j));high=Math.max(high,hi(j));body+=Math.abs(cl(j)-op(j))}
+  if(i===current)stage(i,s,1);
   if(lo(i)>(low+high)/2)continue;
+  if(i===current)stage(i,s,2);
   for(const look of [12]){
    let ref=i-1;
    for(let j=i-2;j>=i-look;j--)if(lo(j)<lo(ref))ref=j;
    if(lo(i)>=lo(ref)||cl(i)<=lo(ref))continue;
    const div=s*(line[i]-line[ref])>0;
+   if(i===current)stage(i,s,3);
    if(!div)continue;
    for(const structure of [1]){
     let trigger=hi(i);
     for(let j=i-1;j>i-structure;j--)trigger=Math.max(trigger,hi(j));
     let k=i+1;
     while(k<f.length&&k<=i+12&&lo(k)>=lo(i)&&cl(k)<=trigger)k++;
+    if(k>=f.length&&current-i<12)stage(i,s,4,'Falta quiebre en las próximas '+(12-current+i)+' velas como máximo');
+    if(k===current&&lo(k)>=lo(i))stage(i,s,4);
     if(k>=f.length||k>i+12||lo(k)<lo(i)||cl(k)-op(k)<body/24)continue;
     const index=(k+1)*tf;
+    if(k===current)stage(i,s,5);
     if(H(index)!==s||F(index)!==s)continue;
+    if(k===current)stage(i,s,6);
     const zones=[];
     for(let j=k-1;j>=i-3;j--)if(cl(j)<op(j)){
      if(cl(k)>hi(j))zones.push(['OB',(hi(j)+lo(j))/2]);
@@ -83,13 +97,16 @@ function detect(b,first){
     }
     const targets=frames.map(a=>liquidity(index,s,a,f[k][4]));
     for(const [zone,mid] of zones){if(zone!=='FVG')continue;
+     if(k===current)stage(i,s,7);
      const L=s*Math.floor(mid*10+1e-6)/10,R=Math.round((s*L-lo(i)+.1)*10)/10;
      if(s*L>=cl(k)||R<=0||R/L>=.035||(maker*L+(taker+slip)*(L-s*R))>.5*R)continue;
      for(let u=0;u<1;u++){
       const target=targets[u];
-      if(!Number.isFinite(target))continue;
+      if(k===current)stage(i,s,8);
+     if(!Number.isFinite(target))continue;
       const ratio=(s*(target-L)-maker*(L+target))/(R+maker*L+(taker+slip)*(L-s*R));
       if(ratio<1.5)continue;
+      if(k===current)stage(i,s,9);
       const x={id:'C',tf,t:base+index*minute,s,L,R,div,look,structure,zone,frame:frames[u].n,target,ratio,sweep:f[i][0],ref:f[ref][0],until:base+index*minute+30*minute};
       const gap=f.slice(i+1,k+1).map((_,l)=>i+l+1).reverse().find(j=>lo(j)>hi(j-2));
       x.zoneLow=Math.min(s*lo(gap),s*hi(gap-2));x.zoneHigh=Math.max(s*lo(gap),s*hi(gap-2));

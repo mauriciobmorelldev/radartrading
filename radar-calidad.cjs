@@ -15,25 +15,28 @@ const minimum={risk:(x,dd,{balance,unit})=>{
  return Math.min(normal,Math.ceil(50000/x.L)*.001*unit/balance+1e-10);
 }};
 const {key,seventh}=require('./delay.cjs');
-function build(b,pay,signals,start,third=start,fourth=start,fifth=fourth,sixth=Date.UTC(2026,11,28,0,56),latency={missed:new Set()}){
- const accounts=[original,mild,original,original,original,minimum,minimum].map((p,i)=>{
-  const since=[start,start,third,fourth,fifth,sixth,seventh][i];
-  const blocked=i===6?latency.blocked:null;
+const eighth=Date.UTC(2026,11,28,15,11);
+function build(b,pay,signals,start,third=start,fourth=start,fifth=fourth,sixth=Date.UTC(2026,11,28,0,56),latency={missed:new Set()},extra=[],manual=latency){
+ const accounts=[original,mild,original,original,original,minimum,minimum,minimum].map((p,i)=>{
+  const since=[start,start,third,fourth,fifth,sixth,seventh,eighth][i];
+  const timing=i===7?manual:latency,rejected=[];
+  const blocked=i>=6?timing.blocked:null;
   const sample=blocked?b.slice(0,(blocked-b[0][0])/m):b;
-  const rows=i>=2?signals.filter(x=>x.t>=since).map(i===2?three:i===3?adaptive:x=>x.id==="Impulso"?{...adaptive(x),until:x.t+90*m}:x):signals;
-  const plans=[],r=simulate(sample,pay,rows.filter(x=>!blocked||x.t<blocked),250,.0001,p.risk,'base',plans,i===6?latency.missed:null),events=[];
+  const source=i===7?signals.concat(extra).sort((a,b)=>a.t-b.t):signals;
+  const rows=i>=2?source.filter(x=>x.t>=since).map(i===2?three:i===3?adaptive:x=>x.id==="Impulso"?{...adaptive(x),until:x.t+90*m}:x):signals;
+  const plans=[],r=simulate(sample,pay,rows.filter(x=>!blocked||x.t<blocked),250,.0001,p.risk,'base',plans,i>=6?timing.missed:null,rejected),events=[];
   for(const x of plans){
    const add=(at,type)=>events.push({at,type,t:x.t,id:x.id,s:x.s,L:x.L,stop:x.stop,target:x.target,qty:x.qty,risk:x.budget,until:x.until,deadline:x.deadline,reason:x.reason,pnl:type==='Cierre'?x.pnl:undefined});
    add(x.t,'Señal');
    if(x.status==='Descartada'){add(x.t+m,'Cruce antes de 30 s');continue}
-   if(i===6&&x.status==='Pendiente'&&x.t===b.at(-1)[0]+m)x.status='Verificando 30 s';
+   if(i>=6&&x.status==='Pendiente'&&x.t===b.at(-1)[0]+m)x.status='Verificando 30 s';
    if(x.fill)add(x.fill+m,'Entrada');if(x.closed)add(x.closed+m,'Cierre');if(x.status==='Vencida')add(x.until,'Vencida');
   }
-  return {name:['Calidad','Protección suave','Calidad 3R · 16 h','Adaptativa 3R–6R','Adaptativa · 90 min','90 min · Mínimo sáb / 05 h','Manual · 30 s'][i],start:since,blocked,...summary(r),active:blocked?null:r.active,events,log:r.log};
+  return {name:['Calidad','Protección suave','Calidad 3R · 16 h','Adaptativa 3R–6R','Adaptativa · 90 min','90 min · Mínimo sáb / 05 h','Manual · 30 s','Manual + K'][i],rejected:rejected.slice(-50),candidates:rows.length,start:since,blocked,...summary(r),active:blocked?null:r.active,events,log:r.log};
  });
  const charts={};
  for(const tf of [1,5,15,60])charts[tf]=group(b.slice(-((b.length%tf)+120*tf)),tf);
  return {start,end:b.at(-1)[0]+m,charts,accounts,signals:signals.length};
 }
-module.exports={build,three,adaptive,minimum};
+module.exports={build,three,adaptive,minimum,eighth};
 

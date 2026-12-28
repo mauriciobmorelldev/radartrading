@@ -1,7 +1,7 @@
 const {bars,funding,read,simulate,summary,week,monday,minute:m}=require('./acf-simulador.cjs');
 const {signals,dynamic}=require('./cf32-riesgo.cjs'),{generate}=require('./cf32-complementos.cjs'),{csv}=require('./acf-seis.cjs'),assert=require('assert/strict');
-function combined(b,start,cs){
- return signals(b,start,cs).rows.concat(generate(b,start).get('Impulso_60_0_1.5_4')).sort((a,b)=>a.t-b.t);
+function combined(b,start,cs,diag){
+ return signals(b,start,cs,diag).rows.concat(generate(b,start,diag).get('Impulso_60_0_1.5_4')).sort((a,b)=>a.t-b.t);
 }
 const budget=(scale,cap)=>x=>Math.min(dynamic(x.relative)*scale,cap);
 function history(){
