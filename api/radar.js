@@ -26,6 +26,6 @@ module.exports=async(req,res)=>{
   try{await require('../clock.cjs').schedule(true);queue='starting'}catch(e){queue='unavailable';console.error('Queue',e.name,e.status)}
  }
  const d=await run(),valid=Date.now()-d.end<130000;
- res.end(JSON.stringify(sync?{valid,end:d.end,queue}:{...d,valid,queue,heartbeat}));
+ res.end(JSON.stringify(sync?{valid,end:d.end,queue}:{...d,valid,queue,heartbeat,servedAt:Date.now()}));
  }catch(error){console.error(error.message);res.statusCode=503;res.end(JSON.stringify({valid:false,error:'Mercado pendiente'}))}
 };

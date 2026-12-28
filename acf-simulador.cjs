@@ -20,7 +20,7 @@ function simulate(b,pay,rows,initial=250,slippage=slip,risk=.02,adjust='base',pl
   const index=(t-b[0][0])/m,stop=L-s*R;
   assert(index>=0&&Number.isInteger(index));
   const stopFill=stop*(1-s*slip),unit=s*(L-stopFill)+maker*L+taker*stopFill;
-  const budget=typeof risk==='function'?risk(sig,1-balance/peak):risk;
+  const budget=typeof risk==='function'?risk(sig,1-balance/peak,{balance,unit}):risk;
   if(budget===0)continue;
   assert(Number.isFinite(budget)&&budget>0&&budget<=1);
   const q=Math.floor(Math.min(balance*maxMargin*leverage/L,balance*budget/unit)*1000)/1000;

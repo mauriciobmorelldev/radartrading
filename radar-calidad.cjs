@@ -9,20 +9,25 @@ function adaptive(x){
  if(x.id==='Impulso'&&x.flags.trend&&x.flags.volume&&x.flags.strong)r.target=Math.round((x.L+x.s*6*x.R)*10)/10;
  return r;
 }
-function build(b,pay,signals,start,third=start,fourth=start,fifth=fourth){
- const accounts=[original,mild,original,original,original].map((p,i)=>{
-  const since=[start,start,third,fourth,fifth][i];
+const minimum={risk:(x,dd,{balance,unit})=>{
+ const normal=original.risk(x),art=new Date(x.t-180*m);
+ if(art.getUTCDay()!==6&&art.getUTCHours()!==5)return normal;
+ return Math.min(normal,Math.ceil(50000/x.L)*.001*unit/balance+1e-10);
+}};
+function build(b,pay,signals,start,third=start,fourth=start,fifth=fourth,sixth=Date.UTC(2026,11,28,0,56)){
+ const accounts=[original,mild,original,original,original,minimum].map((p,i)=>{
+  const since=[start,start,third,fourth,fifth,sixth][i];
   const rows=i>=2?signals.filter(x=>x.t>=since).map(i===2?three:i===3?adaptive:x=>x.id==="Impulso"?{...adaptive(x),until:x.t+90*m}:x):signals;
   const plans=[],r=simulate(b,pay,rows,250,.0001,p.risk,'base',plans),events=[];
   for(const x of plans){
    const add=(at,type)=>events.push({at,type,t:x.t,id:x.id,s:x.s,L:x.L,stop:x.stop,target:x.target,qty:x.qty,risk:x.budget,until:x.until,deadline:x.deadline,reason:x.reason,pnl:type==='Cierre'?x.pnl:undefined});
    add(x.t,'Señal');if(x.fill)add(x.fill+m,'Entrada');if(x.closed)add(x.closed+m,'Cierre');if(x.status==='Vencida')add(x.until,'Vencida');
   }
-  return {name:['Calidad','Protección suave','Calidad 3R · 16 h','Adaptativa 3R–6R','Adaptativa · 90 min'][i],start:since,...summary(r),active:r.active,events,log:r.log};
+  return {name:['Calidad','Protección suave','Calidad 3R · 16 h','Adaptativa 3R–6R','Adaptativa · 90 min','90 min · Mínimo sáb / 05 h'][i],start:since,...summary(r),active:r.active,events,log:r.log};
  });
  const charts={};
  for(const tf of [1,5,15,60])charts[tf]=group(b.slice(-((b.length%tf)+120*tf)),tf);
  return {start,end:b.at(-1)[0]+m,charts,accounts,signals:signals.length};
 }
-module.exports={build,three,adaptive};
+module.exports={build,three,adaptive,minimum};
 
