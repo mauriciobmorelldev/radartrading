@@ -39,11 +39,12 @@ function signals(b,from,cSignals,diag,allHours=false){
     ['Vela alineada con EMA20 y EMA50 de 1 h',s!==0&&Math.sign(fast[k]-slow[k])===s],
     ['Histograma MACD a favor',s*hist[i]>0],
     ['Precio a favor del VWAP',s*(c-(v?pv/v:c))>0],
-    ['Pendiente y cierre previo a favor de EMA20',s*(e[i-1]-e[i-4])>0&&s*(f[i-1][4]-e[i-1])>0],
+    ['EMA20 de 15 min '+(s<0?'bajista':'alcista')+' · '+e[i-4].toFixed(1)+' → '+e[i-1].toFixed(1),s*(e[i-1]-e[i-4])>0],
+    ['Cierre previo '+f[i-1][4].toFixed(1)+(s<0?' por debajo':' por encima')+' de EMA20 '+e[i-1].toFixed(1),s*(f[i-1][4]-e[i-1])>0],
     ['Toque y recuperación de EMA20',w(i)<=s*e[i-1]&&s*(c-e[i-1])>0],
     ['Volumen '+(2000*volume/(prior||1)).toFixed(0)+'% de la media · mínimo 80%',20*volume/(prior||1)>=.8],
     ['Entrada válida, stop < 3,5% y objetivo ≥ 0,5%',s*(c-L)>0&&s*(L-outer)>0&&R/L<.035&&4*R>=L*.005-1e-7&&s*(L+s*4*R-c)>0],
-    ['Costo estimado ≤ 20% de 1R',R>0&&(maker*L+stop*slip+taker*stop*(1-s*slip))/R<=.2]
+    ['Costo estimado '+(R>0?(100*(maker*L+stop*slip+taker*stop*(1-s*slip))/R).toFixed(2):'—')+'% de 1R · máximo 20%',R>0&&(maker*L+stop*slip+taker*stop*(1-s*slip))/R<=.2]
    ]};
   }
   if(t<from||(!allHours&&(hour<7||hour>=21))||i<2880)continue;

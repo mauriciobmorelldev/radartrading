@@ -16,7 +16,7 @@ function simulate(b,pay,rows,initial=250,slippage=slip,risk=.02,adjust='base',pl
  const now=b.at(-1)[0]+m,log=[],counts=new Map(),latest={};
  let balance=initial,next=0,peak=initial,dd=0,active=null,skipped=0;
  for(const sig of rows){
-  const {t,s,L,R,target,id}=sig;if(t>now)break;
+  const {t,s,L,R,id}=sig;let target=sig.target;if(t>now)break;
   const index=(t-b[0][0])/m,stop=L-s*R;
   assert(index>=0&&Number.isInteger(index));
   const stopFill=stop*(1-s*slip),unit=s*(L-stopFill)+maker*L+taker*stopFill;
@@ -67,6 +67,12 @@ function simulate(b,pay,rows,initial=250,slippage=slip,risk=.02,adjust='base',pl
     if(reason){
      const limit=reason==='target',exit=raw*(1-(limit?0:s*slippage)),fees=L*maker+rem*exit*(limit?maker:taker)+(1-rem)*partial*maker;
      r={closed:t,exit,reason,fees,carry,slippage:rem*Math.abs(raw-exit),net:s*(rem*exit+(1-rem)*partial-L)-fees-carry};break;
+    }
+    if(sig.extend&&j>0&&j<sig.extend.minutes&&s*(c-L)>=sig.extend.trigger*R&&!plan.extended){
+     plan.initialTarget=target;
+     target=Math.round((target+s*sig.extend.extra*R)*10)/10;
+     plan.extended=t+m;plan.target=target;
+     plan.gain=q*(s*(target-L)-(target+L)*maker);
     }
     if(sig.swing&&j>=24&&(t+m)%(5*m)===0&&s*(c-L)>=sig.swing*R){
      let center=Infinity,outer=Infinity;

@@ -24,12 +24,12 @@ function generate(b,start,diag,distance=.4){
   const low=s>0?lo:hi,L=s*Math.floor(s*edge*10)/10;
   const R=Math.ceil(Math.max(s*(L-(low-s*.15*v.atr)),1.25*v.atr,.0041*L)*10)/10;
   const checks=[
-    ['Sesión de Londres o Nueva York · 08–11 local',ready&&session>=0],
-    ['Primer patrón por lado en la sesión',!seen.has(id)],
+    ['08–11 local · Londres '+zones[0].format(time)+' h / Nueva York '+zones[1].format(time)+' h al abrir la vela',ready&&session>=0],
+    ['Primer patrón por lado en la sesión',session<0?null:!seen.has(id)],
     ['Cuerpo superior a 0,25 ATR',s*(c-o)>.25*p.atr],
     ['Barrida del rango asiático 00–06 UTC'+(edge?' · '+edge.toFixed(1):''),edge!=null&&s*(low-edge)<0],
-    ['Recuperación del nivel y cierre previo dentro',edge!=null&&s*(c-edge)>0&&s*(p[4]-edge)>0],
-    ['Ruptura confirmada en 5 min',s*(last[4]-prev[s>0?2:3])>0],
+    ['Ambos cierres '+(s<0?'por debajo del máximo':'por encima del mínimo'),edge!=null&&s*(c-edge)>0&&s*(p[4]-edge)>0],
+    ['Cierre 5 min '+last[4].toFixed(1)+(s<0?' por debajo de ':' por encima de ')+prev[s>0?2:3].toFixed(1),s*(last[4]-prev[s>0?2:3])>0],
     ['Distancia ≥ 0,4 ATR y stop ≤ 3%',edge!=null&&s*(c-L)>=distance*v.atr&&R/L<=.03&&Number.isFinite(v.relative)]
   ];
   if(diag&&i===q.length-1)diag.K={t,s,checks};
