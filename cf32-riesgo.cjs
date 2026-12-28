@@ -8,7 +8,7 @@ assert.deepEqual(candidate.c,{expand:false,withC:true,tf:15,trend:1,rr:4,min:.00
 const modes=['0.5%','1%','1.5%','2%','dinamico'];
 const dynamic=v=>Math.min(.02,Math.max(.005,.01/v));
 const budget=mode=>mode==='dinamico'?x=>dynamic(x.relative):parseFloat(mode)/100;
-function signals(b,from,cSignals,diag){
+function signals(b,from,cSignals,diag,allHours=false){
  const base=b[0][0],f=group(b,15),h=group(b,60);
  assert.equal(base%day,0);
  const e=ema(f.map(x=>x[4]),20),hist=macdHistogram(f);
@@ -46,7 +46,7 @@ function signals(b,from,cSignals,diag){
     ['Costo estimado ≤ 20% de 1R',R>0&&(maker*L+stop*slip+taker*stop*(1-s*slip))/R<=.2]
    ]};
   }
-  if(t<from||hour<7||hour>=21||i<2880)continue;
+  if(t<from||(!allHours&&(hour<7||hour>=21))||i<2880)continue;
   const s=Math.sign(c-o),k=Math.floor((i+1)/4)-1;
   if(!s||Math.sign(fast[k]-slow[k])!==s||s*hist[i]<=0)continue;
   const wick=j=>s*f[j][s>0?3:2];

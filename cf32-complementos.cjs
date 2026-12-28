@@ -4,7 +4,7 @@ const families=['Canal','Barrida','Banda','Impulso','Cruce','Compresion'];
 const variants=[];
 for(const id of families)for(const tf of [15,60])for(const gated of [0,1])for(const width of [1.5,2.5])for(const rr of [2,4])variants.push({id,tf,gated,width,rr,key:[id,tf,gated,width,rr].join('_')});
 const budget=x=>dynamic(x.relative);
-function generate(b,start,diag){
+function generate(b,start,diag,threshold=1.25){
  const out=new Map(variants.map(x=>[x.key,[]])),rel=[];
  for(const tf of [15,60]){
  const a=group(b,tf),c=a.map(x=>x[4]),fast=ema(c,12),slow=ema(c,48);
@@ -28,7 +28,7 @@ function generate(b,start,diag){
  }
  const sides=[p>hi?1:p<lo?-1:0,l<lo&&p>lo&&p>o?1:h>hi&&p<hi&&p<o?-1:0,
  l<mean-band&&p>mean-band&&p>o?1:h>mean+band&&p<mean+band&&p<o?-1:0,
- Math.abs(p-o)>1.25*last?Math.sign(p-o):0,trend!==Math.sign(fast[i-1]-slow[i-1])?trend:0,
+ Math.abs(p-o)>threshold*last?Math.sign(p-o):0,trend!==Math.sign(fast[i-1]-slow[i-1])?trend:0,
  a[i-1][2]-a[i-1][3]<.7*last?(p>a[i-1][2]?1:p<a[i-1][3]?-1:0):0];
  for(let n=0;n<sides.length;n++){
  const s=sides[n];if(!s)continue;
@@ -37,7 +37,7 @@ function generate(b,start,diag){
  if(v.id!==families[n]||v.tf!==tf||v.gated&&(s!==trend||s*(slow[i]-slow[i-12])<=0))continue;
  const R=Math.ceil(Math.max(.0041*L,v.width*atr)*10)/10;
  if(R/L>.03)continue;
- out.get(v.key).push({id:v.id,tf,t,s,L,R,target:Math.round((L+s*v.rr*R)*10)/10,until:t+tf*2*m,relative:tf===15?a[i].ratio:ratios[(i+1)*tf/15-1]});
+ out.get(v.key).push({id:v.id,tf,t,s,L,R,...(threshold!==1.25?{strength:Math.abs(p-o)/last}:{}),target:Math.round((L+s*v.rr*R)*10)/10,until:t+tf*2*m,relative:tf===15?a[i].ratio:ratios[(i+1)*tf/15-1]});
  }
  }
  }

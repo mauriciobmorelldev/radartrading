@@ -1,7 +1,7 @@
 const {engine,base}=require('./engine.cjs'),assert=require('node:assert/strict');
 (async()=>{
 const run=engine(null,async()=>[[base,100,101,99,100,1]]);
-const a=await run(base);assert.equal(a.accounts.length,8);assert.equal(a.end,base);
+const a=await run(base);assert.equal(a.accounts.length,10);assert.equal(a.end,base);
 assert.equal((await run(base+60000)).end,base+60000);
 assert.equal(require('./api/radar.js') instanceof Function,true);
 const {minimum}=require('./radar-calidad.cjs');
@@ -42,5 +42,12 @@ assert.equal(shared.active.id,'Impulso');
 assert.equal(shared.rejected[0].reason,'Otra orden o posición activa');
 assert.match(check([], [k],new Set([require('./delay.cjs').key(k)]))[7].rejected[0].reason,/30 s/);
 assert.match(check([],[{...k,R:4000}])[7].rejected[0].reason,/50 USDT/);
+const {flexibleStart}=require('./radar-calidad.cjs');
+const f={...signal,t:flexibleStart};
+const fb=b.map(([at,...v])=>[at-t+flexibleStart,...v]);
+const flex=build(fb,new Map(),[],t,t,t,t,t,undefined,[],undefined,[{rows:[f]},{rows:[]}]).accounts;
+assert.equal(flex[8].active.status,'Abierta');
+assert(!flex[7].active&&!flex[9].active);
+assert.equal(flex[9].start,flexibleStart);
 console.log('OK');
 })();

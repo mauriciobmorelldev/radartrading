@@ -12,7 +12,7 @@ function frame(b,n){
  return a
 }
 const zones=['Europe/London','America/New_York'].map(timeZone=>new Intl.DateTimeFormat('en-GB',{timeZone,hour:'2-digit',hourCycle:'h23'}));
-function generate(b,start,diag){
+function generate(b,start,diag,distance=.4){
  const f=group(b,5),q=frame(b,15),out=[],seen=new Set();
  for(let i=2880;i<q.length;i++){
   const v=q[i],p=q[i-1],[time,o,hi,lo,c]=v,t=time+15*m;
@@ -30,7 +30,7 @@ function generate(b,start,diag){
     ['Barrida del rango asiático 00–06 UTC'+(edge?' · '+edge.toFixed(1):''),edge!=null&&s*(low-edge)<0],
     ['Recuperación del nivel y cierre previo dentro',edge!=null&&s*(c-edge)>0&&s*(p[4]-edge)>0],
     ['Ruptura confirmada en 5 min',s*(last[4]-prev[s>0?2:3])>0],
-    ['Distancia ≥ 0,4 ATR y stop ≤ 3%',edge!=null&&s*(c-L)>=.4*v.atr&&R/L<=.03&&Number.isFinite(v.relative)]
+    ['Distancia ≥ 0,4 ATR y stop ≤ 3%',edge!=null&&s*(c-L)>=distance*v.atr&&R/L<=.03&&Number.isFinite(v.relative)]
   ];
   if(diag&&i===q.length-1)diag.K={t,s,checks};
   if(!checks.slice(0,6).every(x=>x[1]))continue;
