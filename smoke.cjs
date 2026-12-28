@@ -1,7 +1,7 @@
 const {engine,base}=require('./engine.cjs'),assert=require('node:assert/strict');
 (async()=>{
 const run=engine(null,async()=>[[base,100,101,99,100,1]]);
-const a=await run(base);assert.equal(a.accounts.length,17);assert.equal(a.end,base);
+const a=await run(base);assert.equal(a.accounts.length,19);assert.equal(a.end,base);
 assert.equal((await run(base+60000)).end,base+60000);
 assert.equal(require('./api/radar.js') instanceof Function,true);
 const {minimum}=require('./radar-calidad.cjs');
@@ -81,6 +81,18 @@ const c={balance:250,unit:300},q={...signal,t:uStart,quality:true};
 assert.equal(u20.risk(q,0,c),1.2*minimum.risk(q,0,c));
 assert.equal(a.accounts[16].start,uStart);
 assert.equal(u20.risk({...q,quality:false},0,c),minimum.risk(q,0,c));
+const {yzStart,protection}=require('./radar-calidad.cjs');
+assert.equal(a.accounts[18].start,yzStart);
+assert(protection(2).risk(q,.07,c)<protection(1).risk(q,.07,c));
+const yzSignal={...ek,t:yzStart,until:yzStart+3600000,secondExtension:()=>true};
+const candles=[[yzStart,80100,80200,79999,80000,1],[yzStart+60000,80000,80500,80000,80450,1],[yzStart+120000,80450,80900,80400,80850,1]];
+const demoY=build(candles,new Map(),[],t,t,t,t,t,undefined,[],undefined,Array.from({length:11},(_,i)=>({rows:i>=9?[yzSignal]:[]}))).accounts;
+for(const i of [17,18]){
+ assert.equal(demoY[i].active.target,83600);
+ assert.equal(demoY[i].events[0].target,82800);
+ assert.equal(demoY[i].events.at(-2).target,83200);
+ assert.equal(demoY[i].events.at(-1).type,'Segundo TP ampliado');
+}
 const html=require('fs').readFileSync('panel.html','utf8'),vm=require('vm');
 const script=html.split('<script>')[1].split('</script>')[0];
 new vm.Script(script);

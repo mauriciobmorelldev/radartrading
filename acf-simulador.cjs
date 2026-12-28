@@ -74,6 +74,12 @@ function simulate(b,pay,rows,initial=250,slippage=slip,risk=.02,adjust='base',pl
      plan.extended=t+m;plan.target=target;
      plan.gain=q*(s*(target-L)-(target+L)*maker);
     }
+    if(sig.secondExtension&&plan.extended&&!plan.secondExtended&&j>0&&sig.secondExtension(t+m,s,c,L,R)){
+     plan.firstTarget=target;
+     target=Math.round((target+s*R)*10)/10;
+     plan.secondExtended=t+m;plan.target=target;
+     plan.gain=q*(s*(target-L)-(target+L)*maker);
+    }
     if(sig.swing&&j>=24&&(t+m)%(5*m)===0&&s*(c-L)>=sig.swing*R){
      let center=Infinity,outer=Infinity;
      for(let k=0;k<25;k++){
