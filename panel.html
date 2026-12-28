@@ -2,7 +2,10 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#090f18;color:#edf4fc;font:14px system-ui;font-variant-numeric:tabular-nums}main{max-width:1250px;margin:auto;padding:24px 4%}header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{border-bottom:1px solid #263241;padding-bottom:17px}small,p,footer,th{color:#9bacbf;line-height:1.6}a,.up,b{color:#55dfbd;text-decoration:none}.down{color:#ff8898}button,select{border:1px solid #324258;background:#172333;color:inherit;padding:9px 13px;border-radius:8px;cursor:pointer;font:inherit}button:hover,button[aria-pressed=true]{border-color:#64dfc3;color:#64dfc3}h1{font-size:27px;letter-spacing:-.8px;margin:0}h2{font-size:17px;margin:0}section,article{padding:17px;background:#101a28;border:1px solid #273547;border-radius:13px;margin:14px 0}#price{font-weight:500;margin-left:10px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}article{margin:0;cursor:pointer}article.selected{border-color:#54cdb0}article strong{display:block;font-size:23px;margin:10px 0}article p{margin:8px 0 0}canvas{width:100%;height:325px;display:block;margin-top:10px}#alert{background:#173536;color:#a1ffe2;padding:13px;border-radius:8px;margin-top:15px}#alert:empty{display:none}#plan{padding-top:10px;border-top:1px solid #283546;line-height:1.8}table{width:100%;white-space:nowrap;border-collapse:collapse;text-align:right}td,th{padding:11px 8px;border-bottom:1px solid #243143}th{font-weight:500;font-size:12px}td:first-child,th:first-child{text-align:left}.scroll{overflow:auto}.tag{background:#203042;color:#c9daeb;padding:5px 9px;border-radius:6px;font-size:12px}#state{font-size:13px}footer{font-size:12px}nav{justify-content:start}summary{cursor:pointer} @media(max-width:850px){.grid{grid-template-columns:1fr}canvas{height:270px}main{padding:14px}section{padding:12px}h1{font-size:21px}nav{gap:5px}button,select{padding:7px;font-size:13px}}
 </style><main>
-<header><nav><b>◈ RADAR</b><span class="tag">DEMO</span></nav><nav><span id="state">Conectando…</span><button id="bell" aria-pressed="false">Activar alertas</button><button id="try">Probar aviso</button></nav></header>
+<header><nav><b>◈ RADAR</b><span class="tag">DEMO · Órdenes simuladas</span></nav><nav><span id="state">Conectando…</span><button id="bell" aria-pressed="false">Activar alertas</button><button id="try">Probar aviso</button></nav></header>
+<p id="feed">Consultando Binance Futures…</p>
+<div id="livePlans" role="status"></div>
+<details><summary>¿Cuándo hay una entrada?</summary><p><b>Señal · Pendiente</b> indica que el radar dejó una orden límite simulada. Puede vencer sin ejecutarse. <b>Entrada · Abierta</b> confirma que la simulación registró la ejecución. Seleccioná la cuenta para ver entrada, stop y objetivo en el gráfico. <b>Cierre</b> muestra el resultado neto.</p><p>Activá las alertas en cada sesión y probá el aviso. Mantené la pestaña abierta. Si el navegador se suspende, revisá el registro al volver. Los avisos son del simulador y no envían órdenes al exchange.</p></details>
 <div id="alert" role="status"></div>
 <section><div class="row"><div><h1>BTCUSDT <span id="price">—</span></h1><small>Perpetuo · C + F3.2 + Impulso 1H</small></div>
 <nav><select aria-label="Cuenta" id="account"><option>Calidad</option><option>Protección suave</option><option>Calidad 3R · 16 h</option><option>Adaptativa 3R–6R</option><option>Adaptativa · 90 min</option></select><select id="tf" aria-label="Velas"><option value="1">1 min</option><option value="5" selected>5 min</option><option value="15">15 min</option><option value="60">1 hora</option></select></nav></div>
@@ -14,7 +17,7 @@
 <p>Simulación sin envío de órdenes. Horarios de Argentina. El gráfico usa velas completas. Los eventos se confirman al cierre de cada minuto. Si se interrumpe la conexión se reconstruye el historial. Para recibir avisos del navegador dejá abierta esta pestaña. El servidor reconstruye cada minuto faltante al consultar.</p></footer></main>
 <script>
 const $=id=>document.getElementById(id),fmt=(n,d=2)=>n.toLocaleString('es-AR',{minimumFractionDigits:d,maximumFractionDigits:d}),time=(t)=>new Date(t-10800000).toISOString().slice(5,16).replace('T',' '),side=x=>x.s>0?'LONG':'SHORT',color=n=>n<0?'down':'up';
-let data,enabled=false,ctx,last=Date.now(),timeout;
+let data,enabled=false,ctx,last=null,timeout;
 function sound(){try{ctx??=new AudioContext();ctx.resume();const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=740;g.gain.value=.055;g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.28);o.connect(g).connect(ctx.destination);o.start();o.stop(ctx.currentTime+.3)}catch{}}
 function notice(msg,test=false){
  $('alert').textContent=msg;clearTimeout(timeout);timeout=setTimeout(()=>$('alert').textContent='',25000);
@@ -43,6 +46,9 @@ function render(){
  $('worker').textContent=data.queue==='active'&&data.heartbeat?'Último cálculo en segundo plano · '+time(data.heartbeat.processed)+' ART':data.queue==='starting'?'Iniciando seguimiento en segundo plano':'Verificar el seguimiento en segundo plano';
  $('state').className=valid?'up':'down';$('state').textContent=(valid?'● En línea · ':'En pausa · ')+time(end)+' ART';
  $('price').textContent=fmt(data.charts[1].at(-1)[4],1);
+ $('feed').textContent='Binance Futures · '+(valid?'Última vela de 1 min cerrada a las ':'Datos en pausa desde ')+time(end).slice(-5)+' ART · El precio grande corresponde al último cierre de 1 min.';
+ const open=accounts.flatMap((a,j)=>a.active?[{x:a.active,j,name:a.name}]:[]);
+ $('livePlans').innerHTML=!valid?'':open.length?open.map(({x,j,name})=>'<button style="margin:3px" onclick="selectAccount('+j+')">'+(x.fill?'Entrada · Abierta':'Señal · Pendiente')+' · '+name+' · '+side(x)+' · '+fmt(x.L)+'</button>').join(''):'<small>Sin órdenes pendientes ni posiciones abiertas en las cinco cuentas.</small>';
  $('plan').textContent=!valid?'Esperando datos recientes. Alertas en pausa.':p?[p.status,p.id,side(p),'Entrada '+fmt(p.L),'SL '+fmt(p.stop),'TP '+fmt(p.target),p.qty+' BTC','Riesgo '+fmt(100*p.budget,3)+'%','Pérdida estimada '+fmt(p.loss)+' USDT',p.flags.sweep?'Con barrida':'Sin barrida',(p.fill?'Cierre máximo ':'Vence ')+time(p.deadline||p.until)].join(' · '):'Sin orden pendiente ni posición abierta en '+accounts[i].name+'.';
  $('cards').innerHTML=accounts.map((a,j)=>'<article class="'+(i===j?'selected':'')+'" onclick="selectAccount('+j+')"><div class="row"><h2>'+a.name+'</h2><span class="tag">'+(!valid?'Pausado':a.active?.status||'En espera')+'</span></div><strong>'+fmt(a.balance)+' USDT</strong><span class="'+color(a.balance-250)+'">'+fmt(a.balance-250)+' netos · '+fmt((a.balance/250-1)*100)+'%</span><p>'+a.n+' cierres · '+a.win+' aciertos · Caída máx. '+fmt(a.dd*100)+'%</p><small>Desde '+time(a.start||data.start)+' ART<br>Promedio neto por cierre '+(a.n?fmt((a.balance-250)/a.n,3)+' USDT':'—')+'</small></article>').join('');
  const events=accounts.flatMap(a=>a.events.map(e=>({...e,name:a.name}))).reverse().sort((a,b)=>b.at-a.at);
@@ -58,11 +64,11 @@ async function update(){
  const next=await (await fetch('/estado',{signal:AbortSignal.timeout(55000)})).json();if(!next.accounts)throw Error();
  data=next;render();
  if(data.valid){
- const fresh=data.accounts.flatMap(a=>a.events.filter(e=>e.at>last&&Date.now()-e.at<130000).map(e=>a.name+' · '+e.type+' '+e.id+' '+side(e)+' · '+(e.pnl==null?fmt(e.L):fmt(e.pnl)+' USDT')));
+ const fresh=data.accounts.flatMap(a=>a.events.filter(e=>last!==null&&e.at>last&&data.end-e.at<130000).map(e=>a.name+' · '+(e.type==='Señal'?'Señal pendiente':e.type==='Entrada'?'Entrada simulada':e.type)+' '+e.id+' '+side(e)+' · '+(e.pnl==null?fmt(e.L)+' · SL '+fmt(e.stop)+' · TP '+fmt(e.target):fmt(e.pnl)+' USDT')));
  last=Math.max(last,data.end);if(fresh.length)notice(fresh.join(' / '));
  }
  }catch{if(data){data.valid=false;render()}$('state').textContent='Sin datos recientes · Reintentando'}
- setTimeout(update,data?.valid?Math.max(7000,65000-Date.now()%60000):15000)
+ setTimeout(update,data?.valid?20000:15000)
 }
 update()
 </script></html>

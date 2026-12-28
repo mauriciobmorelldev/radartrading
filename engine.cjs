@@ -20,7 +20,7 @@ function engine(cache,request=market){
  }
  async function refresh(end){
  if(last?.end===end)return last;
- const result=await cached('radar5-'+seed.fifth+'-'+end,100,async()=>{
+ const result=await cached('confirmed5-'+seed.fifth+'-'+end,100,async()=>{
  let t=b.at(-1)[0]+m;
  assert(t<=end);
  const until=end-1;
@@ -52,6 +52,10 @@ function engine(cache,request=market){
  });
  last=result;return result;
  }
- return (now=Date.now())=>job??=refresh(Math.floor(now/m)*m).finally(()=>{job=null});
+ return now=>job??=(async()=>{
+  const clock=now??(await request('time')).serverTime;
+  assert(Number.isFinite(clock));
+  return refresh(Math.floor((clock-(now==null?1500:0))/m)*m);
+ })().finally(()=>{job=null});
 }
 module.exports={engine,base};
