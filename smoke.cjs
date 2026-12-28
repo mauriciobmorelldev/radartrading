@@ -1,7 +1,7 @@
 const {engine,base}=require('./engine.cjs'),assert=require('node:assert/strict');
 (async()=>{
 const run=engine(null,async()=>[[base,100,101,99,100,1]]);
-const a=await run(base);assert.equal(a.accounts.length,10);assert.equal(a.end,base);
+const a=await run(base);assert.equal(a.accounts.length,12);assert.equal(a.end,base);
 assert.equal((await run(base+60000)).end,base+60000);
 assert.equal(require('./api/radar.js') instanceof Function,true);
 const {minimum}=require('./radar-calidad.cjs');
@@ -49,5 +49,17 @@ const flex=build(fb,new Map(),[],t,t,t,t,t,undefined,[],undefined,[{rows:[f]},{r
 assert.equal(flex[8].active.status,'Abierta');
 assert(!flex[7].active&&!flex[9].active);
 assert.equal(flex[9].start,flexibleStart);
+const {extendedStart,k45}=require('./radar-calidad.cjs');
+const kb={...k,t:extendedStart,until:extendedStart+3600000};
+const lab=build(b.map(([at,...v])=>[at-t+extendedStart,...v]),new Map(),[],t,t,t,t,t,undefined,[],undefined,Array.from({length:4},()=>({rows:[kb]}))).accounts;
+assert.equal(lab[8].active.target,81200);
+assert.equal(lab[9].active.target,81200);
+for(const j of [10,11]){
+ assert.equal(lab[j].active.target,81800);
+ assert.equal(lab[j].start,extendedStart);
+}
+assert.equal(k45({...kb,s:-1}).target,78200);
+assert.deepEqual(k45(signal),signal);
+assert(!lab[7].active);
 console.log('OK');
 })();

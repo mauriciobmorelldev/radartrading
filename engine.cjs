@@ -20,7 +20,7 @@ function engine(cache,request=market){
  }
  async function refresh(end){
  if(last?.end===end)return last;
- const result=await cached('confirmed10a-'+seed.fifth+'-'+end,100,async()=>{
+ const result=await cached('confirmed12a-'+seed.fifth+'-'+end,100,async()=>{
  let t=b.at(-1)[0]+m;
  assert(t<=end);
  if(t>base){t=Math.max(base,t-4*m);b.length=(t-b[0][0])/m}
@@ -48,7 +48,7 @@ function engine(cache,request=market){
  }
  const diag={};
  const signals=annotate(b,combined(b,seed.start,detect(b,36*1440,diag).rows,diag));
- const {eighth,flexibleStart,flexibleRows}=require('./radar-calidad.cjs');
+ const {eighth,flexibleStart,extendedStart,flexibleRows}=require('./radar-calidad.cjs');
  const extra=annotate(b,require('./k.cjs').generate(b,seed.start,diag));
  const merged=signals.concat(extra).sort((a,b)=>a.t-b.t);
  const latency=await require("./delay.cjs").verify(b,signals,cached,request);
@@ -59,8 +59,9 @@ function engine(cache,request=market){
   if(!verified.has(k))verified.set(k,cached(k,ttl,fn));
   return verified.get(k);
  }
- for(const rows of flexibleRows(b,seed.start,signals)){
-  const timing=await require('./delay.cjs').verify(b,rows,shared,request,flexibleStart);
+ const variants=flexibleRows(b,seed.start,signals);
+ for(const since of [flexibleStart,extendedStart])for(const rows of variants){
+  const timing=await require('./delay.cjs').verify(b,rows,shared,request,since);
   flex.push({rows,timing});
  }
  const data=build(b,funding(rates),signals,seed.start,seed.third,seed.fourth,seed.fifth,undefined,latency,extra,manual,flex);
