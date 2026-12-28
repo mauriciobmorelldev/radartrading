@@ -1,0 +1,55 @@
+{
+  "capital": 250,
+  "maxMargin": 0.2,
+  "maxWeekly": 8,
+  "leverage": 25,
+  "A": {
+    "symbol": "BTCUSDT",
+    "patterns": [
+      "A1",
+      "A2"
+    ],
+    "contextMinutes": 15,
+    "signalMinutes": 3,
+    "volMin": 0.7,
+    "volMax": 1.5,
+    "volLookback": 2880,
+    "entry": "mitad",
+    "expiry": 15,
+    "factor": 0.75,
+    "cap": 0.5,
+    "target": 3,
+    "weeklyLimit": null,
+    "management": "trail",
+    "activation": 2,
+    "trail": 1.5,
+    "maxMinutes": 60,
+    "maker": 0.0002,
+    "taker": 0.0005,
+    "slip": 0.0001,
+    "filters": []
+  },
+  "C": {
+    "look": 12,
+    "structure": 1,
+    "zone": "FVG",
+    "frame": 15,
+    "minRR": 1.5,
+    "exit": 2,
+    "hours": 4,
+    "be": false,
+    "risk": 0.02,
+    "combine": true,
+    "div": true
+  },
+  "F": {
+    "tf": 5,
+    "v": 1.2,
+    "ex": 2,
+    "rr": 5,
+    "entry": "mid",
+    "hours": 8,
+    "trail": false,
+    "risk": 0.02
+  }
+}

@@ -1,0 +1,57 @@
+const fs=require('node:fs'),z=require('node:zlib'),assert=require('node:assert/strict');
+const {build}=require('./radar-calidad.cjs'),{funding,detect,minute:m}=require('./acf-simulador.cjs');
+const {annotate}=require('./impulso-calidad.cjs'),{combined}=require('./impulso-riesgo.cjs');
+const seed=JSON.parse(z.gunzipSync(fs.readFileSync(process.cwd()+'/inicio.gz')));
+const base=seed.bars.at(-1)[0]+m;
+async function market(path){
+ const res=await fetch('https://fapi.binance.com/fapi/v1/'+path,{signal:AbortSignal.timeout(10000)});
+ if(!res.ok)throw Error('Mercado HTTP '+res.status);
+ return res.json();
+}
+function engine(cache,request=market){
+ const b=seed.bars.slice(),rates=seed.rates.slice();
+ let last,job;
+ async function cached(key,ttl,run){
+ let item;try{item=await cache?.get(key)}catch{}
+ if(item!=null)return item;
+ const value=await run();
+ try{await cache?.set(key,value,{ttl})}catch{}
+ return value;
+ }
+ async function refresh(end){
+ if(last?.end===end)return last;
+ const result=await cached('radar5-'+seed.fifth+'-'+end,100,async()=>{
+ let t=b.at(-1)[0]+m;
+ assert(t<=end);
+ const until=end-1;
+ while(t<end){
+ const to=Math.min(end,t+1000*m);
+ const get=async()=>{
+ const rows=(await request('klines?symbol=BTCUSDT&interval=1m&limit=1000&startTime='+t+'&endTime='+(to-1))).map(x=>x.slice(0,6).map(Number));
+ assert.equal(rows.length,(to-t)/m);
+ assert(rows.every((a,i)=>a.length===6&&a[0]===t+i*m&&a.every(Number.isFinite)&&a[3]>0&&a[2]>=Math.max(a[1],a[4])&&a[3]<=Math.min(a[1],a[4])));
+ return rows;
+ };
+ const rows=to-t===1000*m?await cached('btc1m-'+t,2592000,get):await get();
+ b.push(...rows);t=to;
+ }
+ let rate=Math.floor(rates.at(-1).fundingTime/m)*m+480*m;
+ while(rate<end){
+ const start=rate;
+ const items=await cached('funding-'+rate+'-'+Math.floor(until/(480*m)),86400,async()=>{
+ const items=await request('fundingRate?symbol=BTCUSDT&limit=1000&startTime='+rate+'&endTime='+until);
+ assert(items.length>0,'Falta financiación');return items;
+ });
+ for(const x of items){assert.equal(Math.floor(x.fundingTime/m)*m,rate);rates.push(x);rate+=480*m}
+ assert(rate>start);
+ }
+ const signals=annotate(b,combined(b,seed.start,detect(b,36*1440).rows));
+ const data=build(b,funding(rates),signals,seed.start,seed.third,seed.fourth,seed.fifth);
+ for(const a of data.accounts){a.events=a.events.slice(-100);a.log=a.log.slice(-500)}
+ return data;
+ });
+ last=result;return result;
+ }
+ return (now=Date.now())=>job??=refresh(Math.floor(now/m)*m).finally(()=>{job=null});
+}
+module.exports={engine,base};

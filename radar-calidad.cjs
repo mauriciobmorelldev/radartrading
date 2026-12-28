@@ -1,0 +1,28 @@
+// Demo local. Lee exclusivamente el historial y la caché pública de radar-acf.
+const {simulate,summary,funding,read,bars,detect,day,minute:m,dir}=require('./acf-simulador.cjs');
+const {group}=require('./btc-cinco.cjs'),{combined}=require('./impulso-riesgo.cjs');
+const {annotate}=require('./impulso-calidad.cjs'),{original,mild}=require('./impulso-proteccion.cjs');
+const fs=require('fs'),path=require('path'),assert=require('assert/strict'),http=require('http');
+const three=x=>x.id==='Impulso'?{...x,target:Math.round((x.L+x.s*3*x.R)*10)/10,holdMinutes:960}:x;
+function adaptive(x){
+ const r=three(x);
+ if(x.id==='Impulso'&&x.flags.trend&&x.flags.volume&&x.flags.strong)r.target=Math.round((x.L+x.s*6*x.R)*10)/10;
+ return r;
+}
+function build(b,pay,signals,start,third=start,fourth=start,fifth=fourth){
+ const accounts=[original,mild,original,original,original].map((p,i)=>{
+  const since=[start,start,third,fourth,fifth][i];
+  const rows=i>=2?signals.filter(x=>x.t>=since).map(i===2?three:i===3?adaptive:x=>x.id==="Impulso"?{...adaptive(x),until:x.t+90*m}:x):signals;
+  const plans=[],r=simulate(b,pay,rows,250,.0001,p.risk,'base',plans),events=[];
+  for(const x of plans){
+   const add=(at,type)=>events.push({at,type,t:x.t,id:x.id,s:x.s,L:x.L,stop:x.stop,target:x.target,qty:x.qty,risk:x.budget,until:x.until,deadline:x.deadline,reason:x.reason,pnl:type==='Cierre'?x.pnl:undefined});
+   add(x.t,'Señal');if(x.fill)add(x.fill+m,'Entrada');if(x.closed)add(x.closed+m,'Cierre');if(x.status==='Vencida')add(x.until,'Vencida');
+  }
+  return {name:['Calidad','Protección suave','Calidad 3R · 16 h','Adaptativa 3R–6R','Adaptativa · 90 min'][i],start:since,...summary(r),active:r.active,events,log:r.log};
+ });
+ const charts={};
+ for(const tf of [1,5,15,60])charts[tf]=group(b.slice(-((b.length%tf)+120*tf)),tf);
+ return {start,end:b.at(-1)[0]+m,charts,accounts,signals:signals.length};
+}
+module.exports={build,three,adaptive};
+

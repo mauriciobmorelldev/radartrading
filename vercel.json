@@ -1,0 +1,7 @@
+{
+ "framework": null,
+ "regions":["gru1"],
+ "outputDirectory":"public",
+ "functions":{"api/radar.js":{"maxDuration":60,"includeFiles":"{inicio.gz,panel.html,resultados-retest-btc-1m/f32-candidata.json}"}},
+ "rewrites":[{"source":"/","destination":"/api/radar"},{"source":"/estado","destination":"/api/radar?state=1"},{"source":"/sync","destination":"/api/radar?sync=1"}]
+}

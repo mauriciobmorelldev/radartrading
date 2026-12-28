@@ -1,0 +1,67 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BTC · Radar de señales</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#090f18;color:#edf4fc;font:14px system-ui;font-variant-numeric:tabular-nums}main{max-width:1250px;margin:auto;padding:24px 4%}header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{border-bottom:1px solid #263241;padding-bottom:17px}small,p,footer,th{color:#9bacbf;line-height:1.6}a,.up,b{color:#55dfbd;text-decoration:none}.down{color:#ff8898}button,select{border:1px solid #324258;background:#172333;color:inherit;padding:9px 13px;border-radius:8px;cursor:pointer;font:inherit}button:hover,button[aria-pressed=true]{border-color:#64dfc3;color:#64dfc3}h1{font-size:27px;letter-spacing:-.8px;margin:0}h2{font-size:17px;margin:0}section,article{padding:17px;background:#101a28;border:1px solid #273547;border-radius:13px;margin:14px 0}#price{font-weight:500;margin-left:10px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}article{margin:0;cursor:pointer}article.selected{border-color:#54cdb0}article strong{display:block;font-size:23px;margin:10px 0}article p{margin:8px 0 0}canvas{width:100%;height:325px;display:block;margin-top:10px}#alert{background:#173536;color:#a1ffe2;padding:13px;border-radius:8px;margin-top:15px}#alert:empty{display:none}#plan{padding-top:10px;border-top:1px solid #283546;line-height:1.8}table{width:100%;white-space:nowrap;border-collapse:collapse;text-align:right}td,th{padding:11px 8px;border-bottom:1px solid #243143}th{font-weight:500;font-size:12px}td:first-child,th:first-child{text-align:left}.scroll{overflow:auto}.tag{background:#203042;color:#c9daeb;padding:5px 9px;border-radius:6px;font-size:12px}#state{font-size:13px}footer{font-size:12px}nav{justify-content:start}summary{cursor:pointer} @media(max-width:850px){.grid{grid-template-columns:1fr}canvas{height:270px}main{padding:14px}section{padding:12px}h1{font-size:21px}nav{gap:5px}button,select{padding:7px;font-size:13px}}
+</style><main>
+<header><nav><b>◈ RADAR</b><span class="tag">DEMO</span></nav><nav><span id="state">Conectando…</span><button id="bell" aria-pressed="false">Activar alertas</button><button id="try">Probar aviso</button></nav></header>
+<div id="alert" role="status"></div>
+<section><div class="row"><div><h1>BTCUSDT <span id="price">—</span></h1><small>Perpetuo · C + F3.2 + Impulso 1H</small></div>
+<nav><select aria-label="Cuenta" id="account"><option>Calidad</option><option>Protección suave</option><option>Calidad 3R · 16 h</option><option>Adaptativa 3R–6R</option><option>Adaptativa · 90 min</option></select><select id="tf" aria-label="Velas"><option value="1">1 min</option><option value="5" selected>5 min</option><option value="15">15 min</option><option value="60">1 hora</option></select></nav></div>
+<canvas id="chart" aria-label="Velas cerradas y niveles de la operación seleccionada"></canvas>
+<div id="plan"></div></section>
+<div class="grid" id="cards"></div>
+<section><div class="row"><h2>Registro de señales y ejecuciones</h2><button id="csv">Exportar cierres ↓</button></div><p id="since"></p><div class="scroll" id="events"></div></section>
+<footer><details><summary>Cómo interpretar el radar</summary><p>Las cinco cuentas empiezan con 250 USDT y una posición a la vez. Calidad usa riesgo de 0,35–0,60% según volatilidad y lo multiplica por 1,30 con barrida favorable. Protección suave aplica además un recorte del 10% desde una caída del 5%, y del 20% desde el 8%. Desde el 12% admite solo barridas a medio riesgo. Calidad 3R usa el mismo riesgo que Calidad y cambia solo Impulso a objetivo 3R con cierre máximo a 16 horas. Adaptativa aplica 6R en Impulso con tendencia, volumen superior al 120% de la media y cierre en el extremo favorable del 20%. En los demás impulsos usa 3R. La quinta cuenta cancela las órdenes de Impulso sin ejecutar a los 90 minutos en vez de 120. Caída sobre saldo cerrado. Las comisiones simuladas son 0,02% maker y 0,05% taker, con 0,01% de deslizamiento en salidas a mercado y financiación histórica.</p></details>
+<p>Simulación sin envío de órdenes. Horarios de Argentina. El gráfico usa velas completas. Los eventos se confirman al cierre de cada minuto. Si se interrumpe la conexión se reconstruye el historial. Para recibir avisos del navegador dejá abierta esta pestaña. El servidor reconstruye cada minuto faltante al consultar.</p></footer></main>
+<script>
+const $=id=>document.getElementById(id),fmt=(n,d=2)=>n.toLocaleString('es-AR',{minimumFractionDigits:d,maximumFractionDigits:d}),time=(t)=>new Date(t-10800000).toISOString().slice(5,16).replace('T',' '),side=x=>x.s>0?'LONG':'SHORT',color=n=>n<0?'down':'up';
+let data,enabled=false,ctx,last=Date.now(),timeout;
+function sound(){try{ctx??=new AudioContext();ctx.resume();const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=740;g.gain.value=.055;g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.28);o.connect(g).connect(ctx.destination);o.start();o.stop(ctx.currentTime+.3)}catch{}}
+function notice(msg,test=false){
+ $('alert').textContent=msg;clearTimeout(timeout);timeout=setTimeout(()=>$('alert').textContent='',25000);
+ if(enabled||test){sound();if(window.Notification?.permission==='granted')try{new Notification('Radar BTC · Demo',{body:msg})}catch{}}
+}
+$('bell').onclick=async()=>{enabled=!enabled;$('bell').setAttribute('aria-pressed',enabled);$('bell').textContent=enabled?'Silenciar alertas':'Activar alertas';if(enabled){sound();if(window.Notification?.permission==='default')try{await Notification.requestPermission()}catch{}$('alert').textContent='Sonido activo en esta pestaña · Avisos de escritorio '+(window.Notification?.permission==='granted'?'activos':'sin permiso')}else $('alert').textContent=''};
+$('try').onclick=()=>notice('Prueba de alerta · Sin operación',true);
+function draw(){
+ if(!data?.accounts)return;
+ const el=$('chart'),w=el.clientWidth,h=el.clientHeight,d=devicePixelRatio||1;
+ el.width=w*d;el.height=h*d;const c=el.getContext('2d');c.scale(d,d);
+ const a=data.accounts[$('account').selectedIndex],p=data.valid?a.active:null,b=data.charts[$('tf').value].slice(w<600?-40:-98);
+ const levels=p?[[p.L,'Entrada','#88bcff'],[p.stop,'SL','#ff8394'],[p.target,'TP','#52d9b7']]:[];
+ let lo=Math.min(...b.map(v=>v[3]),...levels.map(v=>v[0])),hi=Math.max(...b.map(v=>v[2]),...levels.map(v=>v[0]));
+ const pad=(hi-lo)*.08||1;lo-=pad;hi+=pad;
+ const right=w-86,gap=right/b.length,y=n=>10+(hi-n)/(hi-lo)*(h-42);
+ function line(x,u,z,v,col){c.strokeStyle=col;c.beginPath();c.moveTo(x,u);c.lineTo(z,v);c.stroke()}
+ c.font='11px system-ui';c.fillStyle='#90a6be';
+ for(let j=0;j<=5;j++){const n=lo+j*(hi-lo)/5;line(0,y(n),right,y(n),'#233143');c.fillText(fmt(n,1),right+7,y(n)+4)}
+ b.forEach(([t,o,high,low,close],i)=>{const x=gap*(i+.5),col=close>=o?'#53d8b4':'#f17788';line(x,y(high),x,y(low),col);c.fillStyle=col;c.fillRect(x-gap*.33,Math.min(y(o),y(close)),gap*.66,Math.max(1,Math.abs(y(o)-y(close))));if(i%Math.ceil(85/gap)===0){c.fillStyle='#92a6bd';c.fillText(time(t).slice(-5),gap*i,h-9)}});
+ for(const [v,label,col] of levels){c.setLineDash([4,4]);line(0,y(v),right,y(v),col);c.fillStyle='#101a28';c.fillRect(0,y(v)-9,118,17);c.fillStyle=col;c.fillText(label+' '+fmt(v,1),4,y(v)+4)}
+}
+function render(){
+ if(!data?.accounts)return;
+ const {accounts,valid,end,start}=data,i=$('account').selectedIndex,p=accounts[i].active;
+ $('state').className=valid?'up':'down';$('state').textContent=(valid?'● En línea · ':'En pausa · ')+time(end)+' ART';
+ $('price').textContent=fmt(data.charts[1].at(-1)[4],1);
+ $('plan').textContent=!valid?'Esperando datos recientes. Alertas en pausa.':p?[p.status,p.id,side(p),'Entrada '+fmt(p.L),'SL '+fmt(p.stop),'TP '+fmt(p.target),p.qty+' BTC','Riesgo '+fmt(100*p.budget,3)+'%','Pérdida estimada '+fmt(p.loss)+' USDT',p.flags.sweep?'Con barrida':'Sin barrida',(p.fill?'Cierre máximo ':'Vence ')+time(p.deadline||p.until)].join(' · '):'Sin orden pendiente ni posición abierta en '+accounts[i].name+'.';
+ $('cards').innerHTML=accounts.map((a,j)=>'<article class="'+(i===j?'selected':'')+'" onclick="selectAccount('+j+')"><div class="row"><h2>'+a.name+'</h2><span class="tag">'+(!valid?'Pausado':a.active?.status||'En espera')+'</span></div><strong>'+fmt(a.balance)+' USDT</strong><span class="'+color(a.balance-250)+'">'+fmt(a.balance-250)+' netos · '+fmt((a.balance/250-1)*100)+'%</span><p>'+a.n+' cierres · '+a.win+' aciertos · Caída máx. '+fmt(a.dd*100)+'%</p><small>Desde '+time(a.start||data.start)+' ART<br>Promedio neto por cierre '+(a.n?fmt((a.balance-250)/a.n,3)+' USDT':'—')+'</small></article>').join('');
+ const events=accounts.flatMap(a=>a.events.map(e=>({...e,name:a.name}))).reverse().sort((a,b)=>b.at-a.at);
+ $('since').textContent='Desde '+time(start)+' ART · '+data.signals+' señales candidatas · Una misma señal puede aparecer en ambas cuentas.';
+ $('events').innerHTML=events.length?'<table><tr><th>Hora ART</th><th>Cuenta</th><th>Evento</th><th>Patrón</th><th>Lado</th><th>Entrada</th><th>SL</th><th>TP</th><th>BTC</th><th>Neto</th></tr>'+events.slice(0,100).map(e=>'<tr>'+[time(e.at),e.name,e.type,e.id,side(e),fmt(e.L),fmt(e.stop),fmt(e.target),e.qty,e.pnl==null?'—':fmt(e.pnl)].map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</table>':'<small>Todavía no hay órdenes simuladas. El registro se completa automáticamente.</small>';
+ draw();
+}
+function selectAccount(i){$('account').selectedIndex=i;render()}
+$('account').onchange=render;$('tf').onchange=draw;window.onresize=draw;
+$('csv').onclick=()=>{if(!data?.accounts)return;const a=document.createElement('a');a.download='btc-demo.csv';a.href=URL.createObjectURL(new Blob([['cuenta,patron,entradaUTC,cierreUTC,lado,btc,precio,SL,TP,salida,motivo,comisiones,deslizamiento,funding,neto,saldo',...data.accounts.flatMap(k=>k.log.map(x=>[k.name,x.id,new Date(x.fill).toISOString(),new Date(x.closed).toISOString(),side(x),x.qty,x.L,x.stop,x.target,x.exit,x.reason,x.fees,x.slippage,x.funding,x.pnl,x.balance].join(',')))].join('\n')],{type:'text/csv'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+async function update(){
+ try{
+ const next=await (await fetch('/estado',{signal:AbortSignal.timeout(55000)})).json();if(!next.accounts)throw Error();
+ data=next;render();
+ if(data.valid){
+ const fresh=data.accounts.flatMap(a=>a.events.filter(e=>e.at>last&&Date.now()-e.at<130000).map(e=>a.name+' · '+e.type+' '+e.id+' '+side(e)+' · '+(e.pnl==null?fmt(e.L):fmt(e.pnl)+' USDT')));
+ last=Math.max(last,data.end);if(fresh.length)notice(fresh.join(' / '));
+ }
+ }catch{if(data){data.valid=false;render()}$('state').textContent='Sin datos recientes · Reintentando'}
+ setTimeout(update,data?.valid?Math.max(7000,65000-Date.now()%60000):15000)
+}
+update()
+</script></html>

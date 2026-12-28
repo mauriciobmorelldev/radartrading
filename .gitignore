@@ -1,0 +1,11 @@
+node_modules/
+.env*
+.vercel/
+*.txt
+!public/robots.txt
+radar-calidad.html
+radar-telegram.cjs
+radar-web.cjs
+radar-turno.cjs
+RADAR-24H.md
+*.log
