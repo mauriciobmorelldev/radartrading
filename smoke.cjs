@@ -1,7 +1,7 @@
 const {engine,base}=require('./engine.cjs'),assert=require('node:assert/strict');
 (async()=>{
 const run=engine(null,async()=>[[base,100,101,99,100,1]]);
-const a=await run(base);assert.equal(a.accounts.length,14);assert.equal(a.end,base);
+const a=await run(base);assert.equal(a.accounts.length,16);assert.equal(a.end,base);
 assert.equal((await run(base+60000)).end,base+60000);
 assert.equal(require('./api/radar.js') instanceof Function,true);
 const {minimum}=require('./radar-calidad.cjs');
@@ -70,5 +70,11 @@ for(const [i,target] of [[12,81800],[13,82800]]){
  assert.equal(ext[i].active.target,target+400);
 }
 assert.equal(ext[10].active.target,81800);
+const ft=require('./radar-calidad.cjs').freeStart;
+const demo=build([[ft,80100,80200,79999,80000,1]],new Map(),[],t,t,t,t,t,undefined,[],undefined,Array.from({length:8},(_,i)=>({rows:i===7?[{...ek,t:ft,until:ft+3600000}]:[]}))).accounts;
+assert.equal(demo[14].start,ft);
+assert.equal(demo[14].events.length,0);
+assert.equal(demo[15].active.target,82800);
+assert(!demo[7].active);
 console.log('OK');
 })();

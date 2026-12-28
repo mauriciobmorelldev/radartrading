@@ -28,6 +28,12 @@ function flexibleRows(b,start,cs){
  const rows=annotate(b,cs.filter(x=>x.id==='C'&&x.t>=start).map(x=>({...x})).concat(f,impulse,k).sort((a,b)=>a.t-b.t));
  return [rows,rows.filter(x=>x.id!=='Impulso'||x.strength>1.21)];
 }
+const freeStart=Date.UTC(2026,11,28,16,52);
+function freeRows(b,start,baseline,limit){
+ const f=require('./cf32-riesgo.cjs').signals(b,start,[],null,true,true,limit).rows;
+ const order=['C','F3.2','Impulso','K'];
+ return baseline.filter(x=>x.id!=='F3.2').concat(annotate(b,f)).sort((a,b)=>a.t-b.t||order.indexOf(a.id)-order.indexOf(b.id));
+}
 const dynamicStart=Date.UTC(2026,11,28,16,36);
 function runner(x,minutes){
  let y=x.id==='Impulso'?{...adaptive(x),until:x.t+90*m}:k45(x);
@@ -38,8 +44,8 @@ function runner(x,minutes){
  return x.s*(y.target-x.L)>x.R?{...y,extend:{minutes,trigger:1,extra:1}}:y;
 }
 function build(b,pay,signals,start,third=start,fourth=start,fifth=fourth,sixth=Date.UTC(2026,11,28,0,56),latency={missed:new Set()},extra=[],manual=latency,flex=[]){
- const accounts=[original,mild,original,original,original,minimum,minimum,minimum,minimum,minimum,minimum,minimum,minimum,minimum].map((p,i)=>{
-  const since=[start,start,third,fourth,fifth,sixth,seventh,eighth,flexibleStart,flexibleStart,extendedStart,extendedStart,dynamicStart,dynamicStart][i];
+ const accounts=[original,mild,original,original,original,minimum,minimum,minimum,minimum,minimum,minimum,minimum,minimum,minimum,minimum,minimum].map((p,i)=>{
+  const since=[start,start,third,fourth,fifth,sixth,seventh,eighth,flexibleStart,flexibleStart,extendedStart,extendedStart,dynamicStart,dynamicStart,freeStart,freeStart][i];
   const timing=i>=8?(flex[i-8]?.timing||{missed:new Set()}):i===7?manual:latency,rejected=[];
   const blocked=i>=6?timing.blocked:null;
   const sample=blocked?b.slice(0,(blocked-b[0][0])/m):b;
@@ -53,11 +59,11 @@ function build(b,pay,signals,start,third=start,fourth=start,fifth=fourth,sixth=D
    if(i>=6&&x.status==='Pendiente'&&x.t===b.at(-1)[0]+m)x.status='Verificando 30 s';
    if(x.fill)add(x.fill+m,'Entrada');if(x.extended)add(x.extended,'TP ampliado');if(x.closed)add(x.closed+m,'Cierre');if(x.status==='Vencida')add(x.until,'Vencida');
   }
-  return {name:['Calidad','Protección suave','Calidad 3R · 16 h','Adaptativa 3R–6R','Adaptativa · 90 min','90 min · Mínimo sáb / 05 h','Manual · 30 s','Manual + K','Flexible · 1,20 ATR','Flexible · 1,21 ATR','Flexible · 1,20 ATR · K 4,5R','Flexible · 1,21 ATR · K 4,5R','Flexible · 1,20 ATR · Extensión 75 min','Flexible · 1,20 ATR · Extensión 60 min + K7'][i],rejected:rejected.slice(-50),candidates:rows.length,start:since,blocked,...summary(r),active:blocked?null:r.active,events,log:r.log};
+  return {name:['Calidad','Protección suave','Calidad 3R · 16 h','Adaptativa 3R–6R','Adaptativa · 90 min','90 min · Mínimo sáb / 05 h','Manual · 30 s','Manual + K','Flexible · 1,20 ATR','Flexible · 1,21 ATR','Flexible · 1,20 ATR · K 4,5R','Flexible · 1,21 ATR · K 4,5R','Flexible · 1,20 ATR · Extensión 75 min','Flexible · 1,20 ATR · Extensión 60 min + K7','Pendiente libre · 20%','Pendiente libre · 25%'][i],rejected:rejected.slice(-50),candidates:rows.length,start:since,blocked,...summary(r),active:blocked?null:r.active,events,log:r.log};
  });
  const charts={};
  for(const tf of [1,5,15,60])charts[tf]=group(b.slice(-((b.length%tf)+120*tf)),tf);
  return {start,end:b.at(-1)[0]+m,charts,accounts,signals:signals.length};
 }
-module.exports={build,three,adaptive,minimum,eighth,flexibleRows,flexibleStart,extendedStart,k45,dynamicStart,runner};
+module.exports={build,three,adaptive,minimum,eighth,flexibleRows,flexibleStart,extendedStart,k45,dynamicStart,runner,freeStart,freeRows};
 

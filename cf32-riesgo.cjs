@@ -8,7 +8,7 @@ assert.deepEqual(candidate.c,{expand:false,withC:true,tf:15,trend:1,rr:4,min:.00
 const modes=['0.5%','1%','1.5%','2%','dinamico'];
 const dynamic=v=>Math.min(.02,Math.max(.005,.01/v));
 const budget=mode=>mode==='dinamico'?x=>dynamic(x.relative):parseFloat(mode)/100;
-function signals(b,from,cSignals,diag,allHours=false){
+function signals(b,from,cSignals,diag,allHours=false,freeSlope=false,costLimit=.2){
  const base=b[0][0],f=group(b,15),h=group(b,60);
  assert.equal(base%day,0);
  const e=ema(f.map(x=>x[4]),20),hist=macdHistogram(f);
@@ -51,12 +51,12 @@ function signals(b,from,cSignals,diag,allHours=false){
   const s=Math.sign(c-o),k=Math.floor((i+1)/4)-1;
   if(!s||Math.sign(fast[k]-slow[k])!==s||s*hist[i]<=0)continue;
   const wick=j=>s*f[j][s>0?3:2];
-  if(!(s*(c-(v?pv/v:c))>0&&s*(e[i-1]-e[i-4])>0&&s*(f[i-1][4]-e[i-1])>0&&wick(i)<=s*e[i-1]&&s*(c-e[i-1])>0&&20*volume/(prior||1)>=.8))continue;
+  if(!(s*(c-(v?pv/v:c))>0&&(freeSlope||s*(e[i-1]-e[i-4])>0)&&s*(f[i-1][4]-e[i-1])>0&&wick(i)<=s*e[i-1]&&s*(c-e[i-1])>0&&20*volume/(prior||1)>=.8))continue;
   const L=s*Math.floor(s*(e[i-1]+c)*5+1e-6)/10,outer=s*Math.min(wick(i),wick(i-1));
   if(s*(c-L)<=0||s*(L-outer)<=0)continue;
   const R=Math.ceil(Math.max(s*(L-outer)+.1,.00165*L,.45*atr)*10-1e-7)/10;
   const stop=L-s*R,target=L+s*4*R;
-  if(R/L>=.035||4*R<L*.005-1e-7||s*(target-c)<=0||(maker*L+stop*slip+taker*stop*(1-s*slip))/R>.2)continue;
+  if(R/L>=.035||4*R<L*.005-1e-7||s*(target-c)<=0||(maker*L+stop*slip+taker*stop*(1-s*slip))/R>costLimit)continue;
   rows.push({id:'F3.2',tf:15,t,s,L,R,target,until:t+30*m});
  }
  for(const x of cSignals)if(x.id==='C'&&x.t>=from)rows.push({...x});

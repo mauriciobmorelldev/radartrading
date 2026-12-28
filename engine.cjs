@@ -20,7 +20,7 @@ function engine(cache,request=market){
  }
  async function refresh(end){
  if(last?.end===end)return last;
- const result=await cached('confirmed14a-'+seed.fifth+'-'+end,100,async()=>{
+ const result=await cached('confirmed16a-'+seed.fifth+'-'+end,100,async()=>{
  let t=b.at(-1)[0]+m;
  assert(t<=end);
  if(t>base){t=Math.max(base,t-4*m);b.length=(t-b[0][0])/m}
@@ -48,7 +48,7 @@ function engine(cache,request=market){
  }
  const diag={};
  const signals=annotate(b,combined(b,seed.start,detect(b,36*1440,diag).rows,diag));
- const {eighth,flexibleStart,extendedStart,dynamicStart,flexibleRows}=require('./radar-calidad.cjs');
+ const {eighth,flexibleStart,extendedStart,dynamicStart,freeStart,freeRows,flexibleRows}=require('./radar-calidad.cjs');
  const extra=annotate(b,require('./k.cjs').generate(b,seed.start,diag));
  const merged=signals.concat(extra).sort((a,b)=>a.t-b.t);
  const latency=await require("./delay.cjs").verify(b,signals,cached,request);
@@ -66,6 +66,10 @@ function engine(cache,request=market){
  }
  const dynamic={rows:variants[0],timing:await require('./delay.cjs').verify(b,variants[0],shared,request,dynamicStart)};
  flex.push(dynamic,dynamic);
+ for(const limit of [.20,.25]){
+  const rows=freeRows(b,seed.start,variants[0],limit);
+  flex.push({rows,timing:await require('./delay.cjs').verify(b,rows,shared,request,freeStart)});
+ }
  const data=build(b,funding(rates),signals,seed.start,seed.third,seed.fourth,seed.fifth,undefined,latency,extra,manual,flex);
  data.diag=diag;
  for(const a of data.accounts){a.events=a.events.slice(-100);a.log=a.log.slice(-500)}
