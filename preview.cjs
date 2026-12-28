@@ -28,7 +28,7 @@ function preview(b){
  const [flex,strict]=flexibleRows(p,today,cs);
  add(flex,[8,10,12,13]);
  add(strict,[9,11]);
- add(freeRows(p,today,flex,.2),[14,16,17,18]);
+ add(freeRows(p,today,flex,.2),[14,16,17,18,19,20,21]);
  add(freeRows(p,today,flex,.25),[15]);
  return [...groups.values()];
 }

@@ -1,7 +1,7 @@
 const {engine,base}=require('./engine.cjs'),assert=require('node:assert/strict');
 (async()=>{
 const run=engine(null,async()=>[[base,100,101,99,100,1]]);
-const a=await run(base);assert.equal(a.accounts.length,19);assert.equal(a.end,base);
+const a=await run(base);assert.equal(a.accounts.length,22);assert.equal(a.end,base);
 assert.equal((await run(base+60000)).end,base+60000);
 assert.equal(require('./api/radar.js') instanceof Function,true);
 const {minimum}=require('./radar-calidad.cjs');
@@ -93,6 +93,15 @@ for(const i of [17,18]){
  assert.equal(demoY[i].events.at(-2).target,83200);
  assert.equal(demoY[i].events.at(-1).type,'Segundo TP ampliado');
 }
+const {aaStart,aa,confluence}=require('./radar-calidad.cjs');
+assert.equal(a.accounts[21].start,aaStart);
+const prior={...signal,t:aaStart-60000};
+const later={...signal,id:'C',t:aaStart};
+assert.equal(confluence([prior,later],new Set())[1].age,1);
+assert.equal(confluence([prior,later],new Set([require('./delay.cjs').key(prior)]))[1].age,Infinity);
+assert.equal(confluence([later,prior].reverse().map(x=>({...x,t:aaStart})),new Set())[1].age,Infinity);
+assert.equal(aa(2).risk(later,0,c),aa(0).risk(later,0,c)*1.25);
+assert.equal(aa(2).risk(later,.12,c),aa(0).risk(later,.12,c));
 const html=require('fs').readFileSync('panel.html','utf8'),vm=require('vm');
 const script=html.split('<script>')[1].split('</script>')[0];
 new vm.Script(script);

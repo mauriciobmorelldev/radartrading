@@ -14,13 +14,15 @@ function funding(rates,marks=[]){
 }
 function simulate(b,pay,rows,initial=250,slippage=slip,risk=.02,adjust='base',plans=null,missed=null,rejected=[]){
  const now=b.at(-1)[0]+m,log=[],counts=new Map(),latest={};
+ let weekStart=null,weekCapital=initial;
  let balance=initial,next=0,peak=initial,dd=0,active=null,skipped=0;
  for(const sig of rows){
   const {t,s,L,R,id}=sig;let target=sig.target;if(t>now)break;
   const index=(t-b[0][0])/m,stop=L-s*R;
   assert(index>=0&&Number.isInteger(index));
   const stopFill=stop*(1-s*slip),unit=s*(L-stopFill)+maker*L+taker*stopFill;
-  const budget=typeof risk==='function'?risk(sig,1-balance/peak,{balance,unit}):risk;
+  if(t>=next&&weekStart!==monday(t)){weekStart=monday(t);weekCapital=balance}
+  const budget=typeof risk==='function'?risk(sig,1-balance/peak,{balance,unit,weekReturn:balance/weekCapital-1}):risk;
   if(budget===0){rejected.push({t,id,s,reason:'Protección de capital'});continue}
   assert(Number.isFinite(budget)&&budget>0&&budget<=1);
   const q=Math.floor(Math.min(balance*maxMargin*leverage/L,balance*budget/unit)*1000)/1000;
@@ -97,6 +99,7 @@ function simulate(b,pay,rows,initial=250,slippage=slip,risk=.02,adjust='base',pl
    }
   }
   if(!r||r.open){plan.status='Abierta';active=plan;next=Infinity;continue}
+  if(monday(r.closed)!==weekStart){weekStart=monday(r.closed);weekCapital=balance}
   plan.status='Cerrada';balance+=q*r.net;peak=Math.max(peak,balance);dd=Math.max(dd,1-balance/peak);
   Object.assign(plan,{closed:r.closed,reason:r.reason,exit:r.exit,fees:q*r.fees,slippage:q*r.slippage,funding:q*r.carry,pnl:q*r.net,balance});
   log.push(plan);next=r.closed+m;

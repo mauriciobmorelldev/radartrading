@@ -28,6 +28,31 @@ function flexibleRows(b,start,cs){
  const rows=annotate(b,cs.filter(x=>x.id==='C'&&x.t>=start).map(x=>({...x})).concat(f,impulse,k).sort((a,b)=>a.t-b.t));
  return [rows,rows.filter(x=>x.id!=='Impulso'||x.strength>1.21)];
 }
+const aaStart=Date.UTC(2026,11,28,17,24);
+function confluence(rows,missed){
+ const earlier=rows.filter(x=>!missed.has(key(x)));
+ return rows.map(x=>{
+  let age=Infinity;
+  for(let i=earlier.length-1;i>=0;i--){
+   const p=earlier[i];
+   if(x.t-p.t>240*m)break;
+   if(p.t<x.t&&x.id!==p.id&&x.s===p.s){age=(x.t-p.t)/m;break}
+  }
+  return {...x,age};
+ });
+}
+function aa(profile){
+ const p=protection(profile===1?1:2);
+ return {risk(x,d,c){
+  let r=p.risk(x,d,c);
+  const art=new Date(x.t-180*m);
+  if(art.getUTCDay()===6||art.getUTCHours()===5)return r;
+  if(x.age<=(profile===1?180:240))r*=1.25;
+  r*=c.weekReturn>=.01?1.15:c.weekReturn<=-.02?.75:1;
+  r*=x.relative>1.3?.8:x.relative<.8?1.1:1;
+  return Math.min(.01,r)*(profile===2&&d<.12?1.25:1);
+ }};
+}
 const yzStart=Date.UTC(2026,11,28,17,14);
 function yzRows(b,rows){
  const bars=group(b,15),hist=require('./btc-futures-signals.cjs').macdHistogram(bars);
@@ -76,8 +101,8 @@ function runner(x,minutes){
  return x.s*(y.target-x.L)>x.R?{...y,extend:{minutes,trigger:1,extra:1}}:y;
 }
 function build(b,pay,signals,start,third=start,fourth=start,fifth=fourth,sixth=Date.UTC(2026,11,28,0,56),latency={missed:new Set()},extra=[],manual=latency,flex=[]){
- const accounts=[original,mild,original,original,original,minimum,minimum,minimum,minimum,minimum,minimum,minimum,minimum,minimum,minimum,minimum,u20,protection(1),protection(2)].map((p,i)=>{
-  const since=[start,start,third,fourth,fifth,sixth,seventh,eighth,flexibleStart,flexibleStart,extendedStart,extendedStart,dynamicStart,dynamicStart,freeStart,freeStart,uStart,yzStart,yzStart][i];
+ const accounts=[original,mild,original,original,original,minimum,minimum,minimum,minimum,minimum,minimum,minimum,minimum,minimum,minimum,minimum,u20,protection(1),protection(2),aa(0),aa(1),aa(2)].map((p,i)=>{
+  const since=[start,start,third,fourth,fifth,sixth,seventh,eighth,flexibleStart,flexibleStart,extendedStart,extendedStart,dynamicStart,dynamicStart,freeStart,freeStart,uStart,yzStart,yzStart,aaStart,aaStart,aaStart][i];
   const timing=i>=8?(flex[i-8]?.timing||{missed:new Set()}):i===7?manual:latency,rejected=[];
   const blocked=i>=6?timing.blocked:null;
   const sample=blocked?b.slice(0,(blocked-b[0][0])/m):b;
@@ -91,11 +116,11 @@ function build(b,pay,signals,start,third=start,fourth=start,fifth=fourth,sixth=D
    if(i>=6&&x.status==='Pendiente'&&x.t===b.at(-1)[0]+m)x.status='Verificando 30 s';
    if(x.fill)add(x.fill+m,'Entrada');if(x.extended)add(x.extended,'TP ampliado');if(x.secondExtended)add(x.secondExtended,'Segundo TP ampliado');if(x.closed)add(x.closed+m,'Cierre');if(x.status==='Vencida')add(x.until,'Vencida');
   }
-  return {name:['Calidad','Protección suave','Calidad 3R · 16 h','Adaptativa 3R–6R','Adaptativa · 90 min','90 min · Mínimo sáb / 05 h','Manual · 30 s','Manual + K','Flexible · 1,20 ATR','Flexible · 1,21 ATR','Flexible · 1,20 ATR · K 4,5R','Flexible · 1,21 ATR · K 4,5R','Flexible · 1,20 ATR · Extensión 75 min','Flexible · 1,20 ATR · Extensión 60 min + K7','Pendiente libre · 20%','Pendiente libre · 25%','Pendiente libre · 20% + U20','Y1 + Z2','Y2 + Z2'][i],rejected:rejected.slice(-50),candidates:rows.length,start:since,blocked,...summary(r),active:blocked?null:r.active,events,log:r.log};
+  return {name:['Calidad','Protección suave','Calidad 3R · 16 h','Adaptativa 3R–6R','Adaptativa · 90 min','90 min · Mínimo sáb / 05 h','Manual · 30 s','Manual + K','Flexible · 1,20 ATR','Flexible · 1,21 ATR','Flexible · 1,20 ATR · K 4,5R','Flexible · 1,21 ATR · K 4,5R','Flexible · 1,20 ATR · Extensión 75 min','Flexible · 1,20 ATR · Extensión 60 min + K7','Pendiente libre · 20%','Pendiente libre · 25%','Pendiente libre · 20% + U20','Y1 + Z2','Y2 + Z2','AA · Moderado','AA · Equilibrado','AA · Agresivo'][i],rejected:rejected.slice(-50),candidates:rows.length,start:since,blocked,...summary(r),active:blocked?null:r.active,events,log:r.log};
  });
  const charts={};
  for(const tf of [1,5,15,60])charts[tf]=group(b.slice(-((b.length%tf)+120*tf)),tf);
  return {start,end:b.at(-1)[0]+m,charts,accounts,signals:signals.length};
 }
-module.exports={build,three,adaptive,minimum,eighth,flexibleRows,flexibleStart,extendedStart,k45,dynamicStart,runner,freeStart,freeRows,uStart,uRows,u20,yzStart,yzRows,protection};
+module.exports={build,three,adaptive,minimum,eighth,flexibleRows,flexibleStart,extendedStart,k45,dynamicStart,runner,freeStart,freeRows,uStart,uRows,u20,yzStart,yzRows,protection,aaStart,confluence,aa};
 
