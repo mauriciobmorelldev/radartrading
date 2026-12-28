@@ -9,7 +9,7 @@
 <canvas id="chart" aria-label="Velas cerradas y niveles de la operación seleccionada"></canvas>
 <div id="plan"></div></section>
 <div class="grid" id="cards"></div>
-<section><div class="row"><h2>Registro de señales y ejecuciones</h2><button id="csv">Exportar cierres ↓</button></div><p id="since"></p><div class="scroll" id="events"></div></section>
+<section><div class="row"><h2>Registro de señales y ejecuciones</h2><button id="csv">Exportar cierres ↓</button></div><p id="since"></p><p id="worker"></p><div class="scroll" id="events"></div></section>
 <footer><details><summary>Cómo interpretar el radar</summary><p>Las cinco cuentas empiezan con 250 USDT y una posición a la vez. Calidad usa riesgo de 0,35–0,60% según volatilidad y lo multiplica por 1,30 con barrida favorable. Protección suave aplica además un recorte del 10% desde una caída del 5%, y del 20% desde el 8%. Desde el 12% admite solo barridas a medio riesgo. Calidad 3R usa el mismo riesgo que Calidad y cambia solo Impulso a objetivo 3R con cierre máximo a 16 horas. Adaptativa aplica 6R en Impulso con tendencia, volumen superior al 120% de la media y cierre en el extremo favorable del 20%. En los demás impulsos usa 3R. La quinta cuenta cancela las órdenes de Impulso sin ejecutar a los 90 minutos en vez de 120. Caída sobre saldo cerrado. Las comisiones simuladas son 0,02% maker y 0,05% taker, con 0,01% de deslizamiento en salidas a mercado y financiación histórica.</p></details>
 <p>Simulación sin envío de órdenes. Horarios de Argentina. El gráfico usa velas completas. Los eventos se confirman al cierre de cada minuto. Si se interrumpe la conexión se reconstruye el historial. Para recibir avisos del navegador dejá abierta esta pestaña. El servidor reconstruye cada minuto faltante al consultar.</p></footer></main>
 <script>
@@ -40,6 +40,7 @@ function draw(){
 function render(){
  if(!data?.accounts)return;
  const {accounts,valid,end,start}=data,i=$('account').selectedIndex,p=accounts[i].active;
+ $('worker').textContent=data.queue==='active'&&data.heartbeat?'Último cálculo en segundo plano · '+time(data.heartbeat.processed)+' ART':data.queue==='starting'?'Iniciando seguimiento en segundo plano':'Verificar el seguimiento en segundo plano';
  $('state').className=valid?'up':'down';$('state').textContent=(valid?'● En línea · ':'En pausa · ')+time(end)+' ART';
  $('price').textContent=fmt(data.charts[1].at(-1)[4],1);
  $('plan').textContent=!valid?'Esperando datos recientes. Alertas en pausa.':p?[p.status,p.id,side(p),'Entrada '+fmt(p.L),'SL '+fmt(p.stop),'TP '+fmt(p.target),p.qty+' BTC','Riesgo '+fmt(100*p.budget,3)+'%','Pérdida estimada '+fmt(p.loss)+' USDT',p.flags.sweep?'Con barrida':'Sin barrida',(p.fill?'Cierre máximo ':'Vence ')+time(p.deadline||p.until)].join(' · '):'Sin orden pendiente ni posición abierta en '+accounts[i].name+'.';

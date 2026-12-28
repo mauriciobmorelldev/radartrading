@@ -9,6 +9,7 @@
     "test": "node smoke.cjs"
   },
   "dependencies": {
-    "@vercel/functions": "4.0.8"
+    "@vercel/functions": "4.0.8",
+    "@vercel/queue": "^0.12.1"
   }
 }
