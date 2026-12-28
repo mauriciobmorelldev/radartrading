@@ -18,7 +18,7 @@
 <section id="home"><div class="row"><div><b>PLAN PRINCIPAL · DEMO</b><h2>Manual + K</h2><small>Un saldo simulado · Una posición a la vez · Demora de 30 s</small></div><div><div id="balance">—</div><small id="stats"></small></div></div><div id="livePlans" role="status"></div></section>
 <div id="alert" role="status"></div>
 <section><div class="row"><h2>Diagnóstico de entradas</h2><small>Último cierre de cada patrón · ART</small></div>
-<div id="scan"></div><small>Abrí cada patrón para ver los controles. El lado evaluado puede cambiar en el próximo cierre. Solo una señal confirmada pasa al simulador.</small>
+<div id="scan"></div><small>Abrí cada patrón para ver los controles. El sesgo indica qué lado se evalúa. Solo «Señal» indica un patrón confirmado.</small>
 <div id="reject"></div></section>
 <details><summary>¿Cuándo hay una entrada?</summary><p><b>Señal · Pendiente</b> indica que el radar dejó una orden límite simulada. Puede vencer sin ejecutarse. <b>Entrada · Abierta</b> confirma que la simulación registró la ejecución. El gráfico abre con Manual + K. Los avisos pertenecen siempre a este plan, incluso al consultar otra simulación. <b>Cierre</b> muestra el resultado neto.</p><p>Activá las alertas en cada sesión y probá el aviso. Mantené la pestaña abierta. Si el navegador se suspende, revisá el registro al volver. Los avisos son del simulador y no envían órdenes al exchange.</p></details>
 <section><h2>Prealertas · BTC</h2><div id="preview" role="status"></div>
@@ -74,8 +74,8 @@ function render(){
   const x=data.diag[id],n=[5,15,60,15][j],name=['C · Barrida','F3.2 · Retroceso','Impulso · 1 h','K · Sesiones'][j];
   if(!x)return '<div>'+name+' · Sin datos</div>';
   const bad=x.checks.filter(z=>z[1]===false),at=time(x.t).slice(-5),next=time(x.t+n*60000).slice(-5);
-  const note=bad.length?bad[0][0]+(bad.length>1?' · '+(bad.length-1)+' más':''):x.t<main.start?'Cumplido antes del inicio':'Patrón cumplido · Revisá el registro';
-  return '<details data-id="'+id+'" '+(opened.has(id)?'open':'')+'><summary><b>'+name+'</b><span>'+at+' · Próximo '+next+' · '+(x.s?'Evalúa '+side(x):'Sin dirección')+'</span><em>'+note+'</em></summary><ul>'+x.checks.map(([label,ok])=>'<li><span class="'+(ok==null?'':ok?'up':'down')+'">'+(ok==null?'Pendiente':ok?'✓ Cumple':'× Falta')+'</span>'+label+'</li>').join('')+'</ul></details>';
+  const note=bad.length?'Sin confirmar · '+bad[0][0]+(bad.length>1?' · '+(bad.length-1)+' más':''):x.t<main.start?'Cumplido antes del inicio':'Patrón cumplido · Revisá el registro';
+  return '<details data-id="'+id+'" '+(opened.has(id)?'open':'')+'><summary><b>'+name+'</b><span>'+at+' · Próximo '+next+' · '+(x.s?'Vela o sesgo '+(x.s>0?'alcista':'bajista'):'Sin dirección')+'</span><em>'+note+'</em></summary><ul>'+x.checks.map(([label,ok])=>'<li><span class="'+(ok==null?'':ok?'up':'down')+'">'+(ok==null?'Pendiente':ok?'✓ Cumple':'× Falta')+'</span>'+label+'</li>').join('')+'</ul></details>';
  }).join(''):'Sin conexión reciente. Evaluación en pausa.';
  $('reject').innerHTML='<strong>Últimos descartes · Manual + K</strong><br>'+(main.rejected.length?main.rejected.slice(-10).reverse().map(x=>time(x.t)+' · '+x.id+' '+side(x)+' · '+x.reason).join('<br>'):'Sin descartes registrados desde '+time(main.start)+' ART.');
  $('plan').textContent=!valid?'Esperando datos recientes. Alertas en pausa.':accounts[i].blocked?'Cuenta en pausa. Faltan transacciones de '+time(accounts[i].blocked)+' ART.':p?[p.status,p.id,side(p),'Entrada '+fmt(p.L),'SL '+fmt(p.stop),'TP '+fmt(p.target),p.qty+' BTC','Riesgo '+fmt(100*p.budget,3)+'%','Pérdida estimada '+fmt(p.loss)+' USDT',p.flags.sweep?'Con barrida':'Sin barrida',(p.fill?'Cierre máximo ':'Vence ')+time(p.deadline||p.until)].join(' · '):'Sin orden pendiente ni posición abierta en '+accounts[i].name+'.';
@@ -92,7 +92,7 @@ let records=[],seen=new Set();
 try{records=JSON.parse(localStorage.getItem('btc-times-manual-k')||'[]');if(!Array.isArray(records))records=[]}catch{}
 function measure(rtt){
  const high=data.servedAt+rtt,lag=high-data.end,msg=[],key=e=>[e.id,e.s,e.t].join('/');
- const pending=(data.accounts[7].blocked||data.accounts[7].active?[]:data.preview||[]).filter(e=>e.t>high);
+ const pending=(data.end<data.accounts[7].start||data.accounts[7].blocked||data.accounts[7].active?[]:data.preview||[]).filter(e=>e.t>high);
  $('preview').textContent=!data.valid||data.accounts[7].blocked?'En pausa':data.accounts[7].active?'En pausa mientras haya una orden o posición activa':data.preview==null?'Prealertas sin datos':pending.map(e=>e.id+' '+side(e)+' · posible confirmación '+time(e.t)+' ART').join(' / ')||'Sin patrones próximos a confirmar';
  $('latency').textContent=data.valid?'Cierre → respuesta entre '+fmt((data.servedAt-data.end)/1000,1)+' y '+fmt(lag/1000,1)+' s · Consulta '+fmt(rtt/1000,2)+' s':'Medición en pausa';
  if(!data.valid||data.accounts[7].blocked||data.end<data.accounts[7].start)return msg;
@@ -135,7 +135,7 @@ async function update(){
  const next=await (await fetch('/estado',{signal:AbortSignal.timeout(55000)})).json();if(!next.accounts?.[7]||!next.diag)throw Error();
  data=next;render();
  const messages=measure(performance.now()-begin);
- if(data.valid&&!data.accounts[7].blocked){
+ if(data.valid&&!data.accounts[7].blocked&&data.end>=data.accounts[7].start){
  const fresh=[data.accounts[7]].flatMap(a=>a.events.filter(e=>last!==null&&e.at>last&&data.servedAt-e.at<90000&&(e.type!=='Señal'||(['Pendiente','Verificando 30 s'].includes(a.active?.status)&&a.active.t===e.t&&a.active.id===e.id&&a.active.s===e.s&&a.active.until>data.servedAt))).map(e=>a.name+' · '+(e.type==='Señal'?(a.active.status==='Verificando 30 s'?'Verificando 30 s':'Señal pendiente'):e.type==='Entrada'?'Entrada simulada':e.type)+' '+e.id+' '+side(e)+' · '+(e.pnl==null?fmt(e.L)+' · SL '+fmt(e.stop)+' · TP '+fmt(e.target):fmt(e.pnl)+' USDT')));
  last=Math.max(last,data.end);fresh.push(...messages);if(fresh.length)notice(fresh.join(' / '));
  }
