@@ -13,34 +13,35 @@
 #lab{padding:14px 0}#lab summary{font-weight:600;font-size:16px}#lab .grid{margin-top:14px}#lab article{cursor:default}
 @media(max-width:700px){#scan{grid-template-columns:1fr}#scan details{padding:11px}#scan summary em{font-size:13px}#balance{font-size:21px}select{max-width:100%}}
 </style><main>
-<header><nav><b>◈ RADAR</b><span class="tag">DEMO · Órdenes simuladas</span></nav><nav><span id="state">Conectando…</span><button id="bell" aria-pressed="false">Activar alertas</button><button id="try">Probar aviso</button></nav></header>
+<header><nav><b>◈ RADAR</b><span class="tag">DEMO · Órdenes simuladas</span></nav><nav><span id="state">Conectando…</span><button id="bell" aria-pressed="false">Activar alertas · 17 planes</button><button id="try">Probar aviso</button></nav></header>
 <p id="feed">Consultando Binance Futures…</p>
 <section id="home"><div class="row"><div><b>PLAN PRINCIPAL · DEMO</b><h2>Manual + K</h2><small>Un saldo simulado · Una posición a la vez · Demora de 30 s</small></div><div><div id="balance">—</div><small id="stats"></small></div></div><div id="livePlans" role="status"></div></section>
-<div id="alert" role="status"></div>
+<div id="alert" role="status"></div><details><summary>Avisos recientes · 17 simulaciones</summary><div id="inbox"></div></details>
 <section><div class="row"><h2>Diagnóstico · Manual + K</h2><small>Último cierre de cada patrón · ART</small></div>
 <div id="scan"></div><small>Abrí cada patrón para ver los controles. El sesgo indica qué lado se evalúa. Solo «Señal» indica un patrón confirmado.</small>
 <div id="reject"></div></section>
-<details><summary>¿Cuándo hay una entrada?</summary><p><b>Señal · Pendiente</b> indica que el radar dejó una orden límite simulada. Puede vencer sin ejecutarse. <b>Entrada · Abierta</b> confirma que la simulación registró la ejecución. El gráfico abre con Manual + K. Los avisos pertenecen siempre a este plan, incluso al consultar otra simulación. <b>Cierre</b> muestra el resultado neto.</p><p>Activá las alertas en cada sesión y probá el aviso. Mantené la pestaña abierta. Si el navegador se suspende, revisá el registro al volver. Los avisos son del simulador y no envían órdenes al exchange.</p></details>
-<section><h2>Prealertas · BTC</h2><div id="preview" role="status"></div>
+<details><summary>¿Cuándo hay una entrada?</summary><p><b>Señal · Pendiente</b> indica que el radar dejó una orden límite simulada. Puede vencer sin ejecutarse. <b>Entrada · Abierta</b> confirma que la simulación registró la ejecución. El gráfico abre con Manual + K. Recibís avisos de las 17 simulaciones en cualquier vista. Los eventos coincidentes se agrupan por precio y objetivo. <b>Cierre</b> muestra el resultado neto.</p><p>Activá las alertas en cada sesión y probá el aviso. Mantené la pestaña abierta. Si el navegador se suspende, revisá el registro al volver. Los avisos son del simulador y no envían órdenes al exchange.</p></details>
+<section><h2>Prealertas · BTC · Todos los planes</h2><div id="preview" role="status"></div>
 <small>Si la vela cerrara así con el volumen acumulado. Puede desaparecer o quedar fuera por límites de riesgo. C hasta 2 min antes, F3.2 y K hasta 5 min e Impulso hasta 10 min. Al confirmar la señal se muestran los niveles. La simulación verifica los primeros 30 s al cierre del minuto.</small>
 <p id="latency"></p><small id="window"></small> <button id="download">Exportar tiempos ↓</button></section>
 <section><div class="row"><div><h1>BTCUSDT <span id="price">—</span></h1><small>Perpetuo · <span id="view"></span></small></div>
-<nav><select aria-label="Cuenta" autocomplete="off" id="account"><option>Calidad</option><option>Protección suave</option><option>Calidad 3R · 16 h</option><option>Adaptativa 3R–6R</option><option>Adaptativa · 90 min</option><option>90 min · Mínimo sáb / 05 h</option><option>Manual · 30 s</option><option selected>Manual + K</option><option>Flexible · 1,20 ATR</option><option>Flexible · 1,21 ATR</option><option>Flexible · 1,20 ATR · K 4,5R</option><option>Flexible · 1,21 ATR · K 4,5R</option><option>Flexible · 1,20 ATR · Extensión 75 min</option><option>Flexible · 1,20 ATR · Extensión 60 min + K7</option><option>Pendiente libre · 20%</option><option>Pendiente libre · 25%</option></select><select id="tf" aria-label="Velas"><option value="1">1 min</option><option value="5" selected>5 min</option><option value="15">15 min</option><option value="60">1 hora</option></select></nav></div>
+<nav><select aria-label="Cuenta" autocomplete="off" id="account"><option>Calidad</option><option>Protección suave</option><option>Calidad 3R · 16 h</option><option>Adaptativa 3R–6R</option><option>Adaptativa · 90 min</option><option>90 min · Mínimo sáb / 05 h</option><option>Manual · 30 s</option><option selected>Manual + K</option><option>Flexible · 1,20 ATR</option><option>Flexible · 1,21 ATR</option><option>Flexible · 1,20 ATR · K 4,5R</option><option>Flexible · 1,21 ATR · K 4,5R</option><option>Flexible · 1,20 ATR · Extensión 75 min</option><option>Flexible · 1,20 ATR · Extensión 60 min + K7</option><option>Pendiente libre · 20%</option><option>Pendiente libre · 25%</option><option>Pendiente libre · 20% + U20</option></select><select id="tf" aria-label="Velas"><option value="1">1 min</option><option value="5" selected>5 min</option><option value="15">15 min</option><option value="60">1 hora</option></select></nav></div>
 <canvas id="chart" aria-label="Velas cerradas y niveles de la operación seleccionada"></canvas>
 <div id="plan"></div></section>
-<details id="lab"><summary>Laboratorio · Comparar 16 simulaciones</summary><p>Las dieciséis alternativas parten de 250 USDT cada una y se comparan por separado. Sus saldos no se suman. Las ocho últimas evalúan F3.2 las 24 h, K desde 0,30 ATR e Impulso desde 1,20 o 1,21 ATR. Todas simulan 30 s de demora. Las variantes con extensión suman 1R al objetivo una sola vez si un cierre posterior a la vela de entrada alcanza +1R dentro del plazo. La de 75 min parte de K a 4,5R. La de 60 min usa K a 7R y añade 1R al objetivo inicial de C. Las dos de pendiente libre usan la extensión de 60 min. En F3.2 omiten la pendiente de la EMA20 y limitan el costo al 20% o al 25% de 1R. Compará períodos coincidentes porque las fechas de inicio son distintas. El diagnóstico y las alertas siguen en Manual + K. Cambiar de vista solo afecta al gráfico, el registro y la exportación.</p><div class="grid" id="cards"></div></details>
+<details id="lab"><summary>Laboratorio · Comparar 17 simulaciones</summary><p>Las diecisiete alternativas parten de 250 USDT cada una y se comparan por separado. Sus saldos no se suman. Las nueve últimas evalúan F3.2 las 24 h, K desde 0,30 ATR e Impulso desde 1,20 o 1,21 ATR. Todas simulan 30 s de demora. Las variantes con extensión suman 1R al objetivo una sola vez si un cierre posterior a la vela de entrada alcanza +1R dentro del plazo. La de 75 min parte de K a 4,5R. La de 60 min usa K a 7R y añade 1R al objetivo inicial de C. Las tres de pendiente libre usan la extensión de 60 min. En F3.2 omiten la pendiente de la EMA20 y limitan el costo al 20% o al 25% de 1R. Compará períodos coincidentes porque las fechas de inicio son distintas. U20 aumenta el riesgo un 20% con tendencia, volumen y MACD a favor, salvo en horarios protegidos. El diagnóstico y la medición de tiempos siguen en Manual + K. Cambiar de vista solo afecta al gráfico, el registro y la exportación.</p><div class="grid" id="cards"></div></details>
 <section><div class="row"><h2>Registro de señales y ejecuciones</h2><button id="csv">Exportar cierres ↓</button></div><p id="since"></p><p id="worker"></p><div class="scroll" id="events"></div></section>
-<footer><details><summary>Cómo interpretar el radar</summary><p>Las dieciséis simulaciones empiezan con 250 USDT y una posición a la vez. Calidad usa riesgo de 0,35–0,60% según volatilidad y lo multiplica por 1,30 con barrida favorable. Protección suave aplica además un recorte del 10% desde una caída del 5%, y del 20% desde el 8%. Desde el 12% admite solo barridas a medio riesgo. Calidad 3R usa el mismo riesgo que Calidad y cambia solo Impulso a objetivo 3R con cierre máximo a 16 horas. Adaptativa aplica 6R en Impulso con tendencia, volumen superior al 120% de la media y cierre en el extremo favorable del 20%. En los demás impulsos usa 3R. La quinta cuenta cancela las órdenes de Impulso sin ejecutar a los 90 minutos en vez de 120. La sexta replica la quinta y limita el tamaño al mínimo simulado los sábados o entre 05:00 y 05:59 ART según la hora de señal. La séptima copia la sexta y simula colocar la orden a los 30 segundos desde la señal. Al cierre del primer minuto verifica si el precio ya había cruzado el límite antes de esos 30 segundos y, en ese caso, descarta la entrada. Si faltan transacciones, pausa esa cuenta. Manual + K agrega las barridas del rango asiático en Londres y Nueva York, con objetivo 3R y vigencia de 60 min. Comparte el tope semanal de ocho entradas entre los cuatro patrones. Caída sobre saldo cerrado. Las comisiones simuladas son 0,02% maker y 0,05% taker, con 0,01% de deslizamiento en salidas a mercado y financiación histórica.</p></details>
+<footer><details><summary>Cómo interpretar el radar</summary><p>Las diecisiete simulaciones empiezan con 250 USDT y una posición a la vez. Calidad usa riesgo de 0,35–0,60% según volatilidad y lo multiplica por 1,30 con barrida favorable. Protección suave aplica además un recorte del 10% desde una caída del 5%, y del 20% desde el 8%. Desde el 12% admite solo barridas a medio riesgo. Calidad 3R usa el mismo riesgo que Calidad y cambia solo Impulso a objetivo 3R con cierre máximo a 16 horas. Adaptativa aplica 6R en Impulso con tendencia, volumen superior al 120% de la media y cierre en el extremo favorable del 20%. En los demás impulsos usa 3R. La quinta cuenta cancela las órdenes de Impulso sin ejecutar a los 90 minutos en vez de 120. La sexta replica la quinta y limita el tamaño al mínimo simulado los sábados o entre 05:00 y 05:59 ART según la hora de señal. La séptima copia la sexta y simula colocar la orden a los 30 segundos desde la señal. Al cierre del primer minuto verifica si el precio ya había cruzado el límite antes de esos 30 segundos y, en ese caso, descarta la entrada. Si faltan transacciones, pausa esa cuenta. Manual + K agrega las barridas del rango asiático en Londres y Nueva York, con objetivo 3R y vigencia de 60 min. Comparte el tope semanal de ocho entradas entre los cuatro patrones. Caída sobre saldo cerrado. Las comisiones simuladas son 0,02% maker y 0,05% taker, con 0,01% de deslizamiento en salidas a mercado y financiación histórica.</p></details>
 <p>Simulación sin envío de órdenes. Horarios de Argentina. El gráfico usa velas completas. Los eventos se confirman al cierre de cada minuto. Si se interrumpe la conexión se reconstruye el historial. Para recibir avisos del navegador dejá abierta esta pestaña. El servidor reconstruye cada minuto faltante al consultar.</p></footer></main>
 <script>
 const $=id=>document.getElementById(id),fmt=(n,d=2)=>n.toLocaleString('es-AR',{minimumFractionDigits:d,maximumFractionDigits:d}),time=(t)=>new Date(t-10800000).toISOString().slice(5,16).replace('T',' '),side=x=>x.s>0?'LONG':'SHORT',color=n=>n<0?'down':'up';
-let data,enabled=false,ctx,last=null,timeout;
+let data,enabled=false,ctx,timeout;
 function sound(){try{ctx??=new AudioContext();ctx.resume();const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=740;g.gain.value=.055;g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.28);o.connect(g).connect(ctx.destination);o.start();o.stop(ctx.currentTime+.3)}catch{}}
 function notice(msg,test=false){
+ if(!test){const el=document.createElement('p');el.textContent=time(data.end)+' ART · '+msg;$('inbox').prepend(el);if($('inbox').children.length>30)$('inbox').lastChild.remove()}
  $('alert').textContent=msg;clearTimeout(timeout);timeout=setTimeout(()=>$('alert').textContent='',25000);
  if(enabled||test){sound();if(window.Notification?.permission==='granted')try{new Notification('Radar BTC · Demo',{body:msg})}catch{}}
 }
-$('bell').onclick=async()=>{enabled=!enabled;$('bell').setAttribute('aria-pressed',enabled);$('bell').textContent=enabled?'Silenciar alertas':'Activar alertas';if(enabled){sound();if(window.Notification?.permission==='default')try{await Notification.requestPermission()}catch{}$('alert').textContent='Sonido activo en esta pestaña · Avisos de escritorio '+(window.Notification?.permission==='granted'?'activos':'sin permiso')}else $('alert').textContent=''};
+$('bell').onclick=async()=>{enabled=!enabled;$('bell').setAttribute('aria-pressed',enabled);$('bell').textContent=enabled?'Silenciar alertas':'Activar alertas · 17 planes';if(enabled){sound();if(window.Notification?.permission==='default')try{await Notification.requestPermission()}catch{}$('alert').textContent='17 planes · Sonido activo en esta pestaña · Avisos de escritorio '+(window.Notification?.permission==='granted'?'activos':'sin permiso')}else $('alert').textContent=''};
 $('try').onclick=()=>notice('Prueba de alerta · Sin operación',true);
 function draw(){
  if(!data?.accounts)return;
@@ -65,7 +66,7 @@ function render(){
  $('price').textContent=fmt(data.charts[1].at(-1)[4],1);
  $('feed').textContent='Binance Futures · '+(valid?'Última vela de 1 min cerrada a las ':'Datos en pausa desde ')+time(end).slice(-5)+' ART · El precio grande corresponde al último cierre de 1 min.';
  const main=accounts[7],active=main.active;
- $('view').textContent=accounts[i].name+(i===7?' · Principal':' · Comparación sin alertas');
+ $('view').textContent=accounts[i].name+(i===7?' · Principal':' · Comparación · Avisos globales');
  $('balance').textContent=fmt(main.balance)+' USDT';
  $('stats').textContent=main.n+' cierres · '+fmt(main.balance-250)+' USDT netos';
  $('livePlans').textContent=!valid?'Datos atrasados · Plan en pausa':main.blocked?'Pausa por falta de transacciones desde '+time(main.blocked):end<main.start?'Inicio programado · '+time(main.start)+' ART':active?[active.status,active.id,side(active),'Entrada '+fmt(active.L),'SL '+fmt(active.stop),'TP '+fmt(active.target),active.qty+' BTC','Riesgo estimado '+fmt(active.loss)+' USDT'].join(' · '):'Sin orden pendiente ni posición abierta · '+main.candidates+' señales desde '+time(main.start)+' ART';
@@ -88,14 +89,16 @@ function render(){
 $('account').selectedIndex=7;
 $('account').onchange=render;$('tf').onchange=draw;window.onresize=draw;
 $('csv').onclick=()=>{if(!data?.accounts)return;const a=document.createElement('a');a.download='btc-demo.csv';a.href=URL.createObjectURL(new Blob([['cuenta,patron,entradaUTC,cierreUTC,lado,btc,precio,SL,TP,salida,motivo,comisiones,deslizamiento,funding,neto,saldo',...[data.accounts[$('account').selectedIndex]].flatMap(k=>k.log.map(x=>[k.name,x.id,new Date(x.fill).toISOString(),new Date(x.closed).toISOString(),side(x),x.qty,x.L,x.stop,x.target,x.exit,x.reason,x.fees,x.slippage,x.funding,x.pnl,x.balance].join(',')))].join('\n')],{type:'text/csv'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
-let records=[],seen=new Set();
+let records=[];
 try{records=JSON.parse(localStorage.getItem('btc-times-manual-k')||'[]');if(!Array.isArray(records))records=[]}catch{}
 function measure(rtt){
  const high=data.servedAt+rtt,lag=high-data.end,msg=[],key=e=>[e.id,e.s,e.t].join('/');
- const pending=(data.end<data.accounts[7].start||data.accounts[7].blocked||data.accounts[7].active?[]:data.preview||[]).filter(e=>e.t>high);
- $('preview').textContent=!data.valid||data.accounts[7].blocked?'En pausa':data.accounts[7].active?'En pausa mientras haya una orden o posición activa':data.preview==null?'Prealertas sin datos':pending.map(e=>e.id+' '+side(e)+' · posible confirmación '+time(e.t)+' ART').join(' / ')||'Sin patrones próximos a confirmar';
+ const previews=(data.preview||[]).filter(e=>e.t>high).map(e=>({...e,indices:e.indices.filter(i=>eligible(data,i)&&!data.accounts[i].active)})).filter(e=>e.indices.length);
+ const pending=previews.filter(e=>e.indices.includes(7));
+ $('preview').textContent=!data.valid?'En pausa':data.preview==null?'Prealertas sin datos':previews.map(e=>e.indices.length+' planes · '+e.id+' '+side(e)+' · posible confirmación '+time(e.t)+' ART').join(' / ')||'Sin patrones próximos a confirmar';
  $('latency').textContent=data.valid?'Cierre → respuesta entre '+fmt((data.servedAt-data.end)/1000,1)+' y '+fmt(lag/1000,1)+' s · Consulta '+fmt(rtt/1000,2)+' s':'Medición en pausa';
- if(!data.valid||data.accounts[7].blocked||data.end<data.accounts[7].start)return msg;
+ if(data.valid)for(const e of previews){const names=e.indices.filter(i=>once('pre/'+i+'/'+key(e),e.t)).map(i=>data.accounts[i].name);if(names.length)msg.push('Prealerta '+e.id+' '+side(e)+' · posible cierre '+time(e.t)+' ART · sin confirmar · '+names.join(', '))}
+ if(!eligible(data,7))return msg;
  const row=e=>{
   let r=records.find(x=>x.key===key(e));
   if(!r){r={key:key(e),close:e.t};records.push(r)}
@@ -103,8 +106,7 @@ function measure(rtt){
  };
  for(const e of pending){
   const r=row(e);r.preview??=Math.round(high);
-  if(!seen.has(key(e)))msg.push('Prealerta '+e.id+' '+side(e)+' · posible cierre '+time(e.t)+' ART · sin confirmar');
-  seen.add(key(e));
+
  }
  for(const a of [data.accounts[7]]){
   for(const e of a.events){
@@ -129,16 +131,34 @@ $('download').onclick=()=>{
  const a=document.createElement('a');a.download='tiempos-btc-epoch-ms.csv';
  a.href=URL.createObjectURL(new Blob([[cols.join(','),...records.map(r=>cols.map(k=>r[k]).join(','))].join('\n')],{type:'text/csv'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
 };
+const sent=new Map();
+function once(k,t){if(sent.has(k))return false;sent.set(k,t);return true}
+function eligible(d,i){const a=d.accounts[i];return d.valid&&a&&!a.blocked&&d.end>=a.start}
+function alerts(d){
+ const groups=new Map();
+ for(const [k,t] of sent)if(d.servedAt-t>180000)sent.delete(k);
+ d.accounts.forEach((a,i)=>{
+  if(!eligible(d,i))return;
+  for(const e of a.events){
+   if(e.at>d.end||d.servedAt-e.at>=90000)continue;
+   if(e.type==='Señal'&&(!['Pendiente','Verificando 30 s'].includes(a.active?.status)||a.active.t!==e.t||a.active.id!==e.id||a.active.s!==e.s||a.active.until<=d.servedAt))continue;
+   if(!once([i,e.at,e.t,e.type,e.id,e.s].join('/'),e.at))continue;
+   const label=e.type==='Señal'?(a.active.status==='Verificando 30 s'?'Verificando 30 s':'Señal pendiente'):e.type==='Entrada'?'Entrada simulada':e.type;
+   const text=label+' '+e.id+' '+side(e)+' · '+(e.pnl==null?fmt(e.L)+' · SL '+fmt(e.stop)+' · TP '+fmt(e.target):fmt(e.pnl)+' USDT');
+   if(!groups.has(text))groups.set(text,[]);
+   groups.get(text).push(a.name);
+  }
+ });
+ return [...groups].map(([text,names])=>text+' · '+names.join(', '));
+}
 async function update(){
  const begin=performance.now();
  try{
  const next=await (await fetch('/estado',{signal:AbortSignal.timeout(55000)})).json();if(!next.accounts?.[7]||!next.diag)throw Error();
  data=next;render();
  const messages=measure(performance.now()-begin);
- if(data.valid&&!data.accounts[7].blocked&&data.end>=data.accounts[7].start){
- const fresh=[data.accounts[7]].flatMap(a=>a.events.filter(e=>last!==null&&e.at>last&&data.servedAt-e.at<90000&&(e.type!=='Señal'||(['Pendiente','Verificando 30 s'].includes(a.active?.status)&&a.active.t===e.t&&a.active.id===e.id&&a.active.s===e.s&&a.active.until>data.servedAt))).map(e=>a.name+' · '+(e.type==='Señal'?(a.active.status==='Verificando 30 s'?'Verificando 30 s':'Señal pendiente'):e.type==='Entrada'?'Entrada simulada':e.type)+' '+e.id+' '+side(e)+' · '+(e.pnl==null?fmt(e.L)+' · SL '+fmt(e.stop)+' · TP '+fmt(e.target):fmt(e.pnl)+' USDT')));
- last=Math.max(last,data.end);fresh.push(...messages);if(fresh.length)notice(fresh.join(' / '));
- }
+ const fresh=alerts(data).concat(messages);
+ if(fresh.length)notice(fresh.join(' / '));
  }catch{if(data){data.valid=false;render();measure(0)}$('state').textContent='Sin datos recientes · Reintentando'}
  setTimeout(update,data?.valid?Math.max(2000,Math.min(60000,data.end+65000-data.servedAt)):10000)
 }
