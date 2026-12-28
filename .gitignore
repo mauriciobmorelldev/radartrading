@@ -9,3 +9,5 @@ radar-web.cjs
 radar-turno.cjs
 RADAR-24H.md
 *.log
+
+.vercel
