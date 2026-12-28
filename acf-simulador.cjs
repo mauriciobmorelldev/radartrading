@@ -12,7 +12,7 @@ function funding(rates,marks=[]){
  }
  return pay;
 }
-function simulate(b,pay,rows,initial=250,slippage=slip,risk=.02,adjust='base',plans=null){
+function simulate(b,pay,rows,initial=250,slippage=slip,risk=.02,adjust='base',plans=null,missed=null){
  const now=b.at(-1)[0]+m,log=[],counts=new Map(),latest={};
  let balance=initial,next=0,peak=initial,dd=0,active=null,skipped=0;
  for(const sig of rows){
@@ -30,6 +30,7 @@ function simulate(b,pay,rows,initial=250,slippage=slip,risk=.02,adjust='base',pl
   if(t<next||(counts.get(monday(t))||0)>=maxWeekly){plan.status='Omitida';continue}
   if(q*L<50){plan.status='Saldo insuficiente';skipped++;continue}
   if(plans)plans.push(plan);
+  if(missed?.has(require('./delay.cjs').key(sig))){plan.status='Descartada';continue}
   const span=Math.min(b.length-index,(sig.until-t)/m);
   const f=span?fillEntry(b,{index,side:s,level:L,tick:.1},true,span,true):null;
   let until=sig.until;

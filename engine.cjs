@@ -20,7 +20,7 @@ function engine(cache,request=market){
  }
  async function refresh(end){
  if(last?.end===end)return last;
- const result=await cached('confirmed6a-'+seed.fifth+'-'+end,100,async()=>{
+ const result=await cached('confirmed7a-'+seed.fifth+'-'+end,100,async()=>{
  let t=b.at(-1)[0]+m;
  assert(t<=end);
  if(t>base){t=Math.max(base,t-4*m);b.length=(t-b[0][0])/m}
@@ -47,7 +47,8 @@ function engine(cache,request=market){
  assert(rate>start);
  }
  const signals=annotate(b,combined(b,seed.start,detect(b,36*1440).rows));
- const data=build(b,funding(rates),signals,seed.start,seed.third,seed.fourth,seed.fifth);
+ const latency=await require("./delay.cjs").verify(b,signals,cached,request);
+ const data=build(b,funding(rates),signals,seed.start,seed.third,seed.fourth,seed.fifth,undefined,latency);
  for(const a of data.accounts){a.events=a.events.slice(-100);a.log=a.log.slice(-500)}
  try{data.preview=require('./preview.cjs').preview(b)}catch(e){console.error('Preview',e.message);data.preview=null}
  data.computedAt=Date.now();
