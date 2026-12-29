@@ -25,6 +25,8 @@ function simulatePortfolio(ordered, market, start, end, config) {
   best = 0
   paused = false
  }
+ const weeklyLimit=source=>config.weeklyLimits?.[source]??(source==='Manual + K'?8:Infinity)
+ const weeklyKey=(source,t)=>source+'/'+weekOf(t)
  function floor() {
   if (!config.protect || best < .005) return -config.dailyLoss
   return best >= .02 ? .015 : best >= .01 ? .005 : 0
@@ -55,8 +57,10 @@ function simulatePortfolio(ordered, market, start, end, config) {
      if (minute !== x.fill) continue
      p.open = true
      count++
-     const w = weekOf(minute)
-     if (x.source === 'Manual + K') weekly.set(w, (weekly.get(w) || 0) + 1)
+     if (Number.isFinite(weeklyLimit(x.source))) {
+      const w=weeklyKey(x.source,minute)
+      weekly.set(w,(weekly.get(w)||0)+1)
+     }
      emit('Entrada', p, minute + MINUTE)
     }
     if (minute > x.fill) p.funding += x.s * (bar.funding || 0)
@@ -119,8 +123,9 @@ function simulatePortfolio(ordered, market, start, end, config) {
   roll(t)
   pool.sort((a,b) => rank(b) - rank(a))
   for (const x of pool) {
+   if (config.free && x.source===config.free && (active.length||count)) continue
    if (paused || count + active.filter(p => !p.open).length >= config.dailyMax) { skips.pause++; continue }
-   if (x.source === 'Manual + K' && (weekly.get(weekOf(t)) || 0) >= 8) { skips.pause++; continue }
+   if ((weekly.get(weeklyKey(x.source,t)) || 0) >= weeklyLimit(x.source)) { skips.pause++; continue }
    if (x.parent && !active.some(p => p.x === x.parent && p.open) || x.previous && !winners.has(x.previous)) { skips.parent++; continue }
    if (active.some(p => p.x.s === x.s && (p.x.id === x.id || Math.abs(p.x.L / x.L - 1) < .0001))) { skips.duplicate++; continue }
    if (active.length >= config.slots || active.some(p => p.x.s !== x.s)) { skips.position++; continue }
