@@ -1,7 +1,7 @@
 const {engine,base}=require('./engine.cjs'),assert=require('node:assert/strict');
 (async()=>{
 const run=engine(null,async()=>[[base,100,101,99,100,1]]);
-const a=await run(base);assert.equal(a.accounts.length,30);assert.equal(a.accounts[22].name,"BG + BI");assert.equal(a.end,base);
+const a=await run(base);assert.equal(a.accounts.length,31);assert.equal(a.accounts[22].name,"BG + BI");assert.equal(a.end,base);
 assert.equal((await run(base+60000)).end,base+60000);
 assert.equal(require('./api/radar.js') instanceof Function,true);
 const {minimum}=require('./radar-calidad.cjs');
@@ -121,8 +121,9 @@ fixture.valid=true;
 assert(alerts(fixture)[0].includes('Cierre'));
 assert(first[0].includes('BG + BI + BQ + BU')&&first[0].includes('BG + BI + BQ + BR + BS + BU'))
 assert(first[0].includes('24 + CG')&&first[0].includes('24 + CC + CF + CI')&&first[0].includes('CG + CJ + CK + CL + CM + CO'))
-assert.equal((html.match(/id="account">([\s\S]*?)<\/select>/)[1].match(/<option[^>]*>/g)||[]).length,30)
+assert.equal((html.match(/id="account">([\s\S]*?)<\/select>/)[1].match(/<option[^>]*>/g)||[]).length,31)
 assert(first[0].includes('Cartera BTC · Ganadora + Manual + K + BG'))
+assert(first[0].includes('Cartera BTC · BG + TP Mecha M5'))
 const bg=require('./bg-bi.cjs')
 const ts=Date.UTC(2026,11,30,14)
 const barsBG=Array.from({length:30},(_,i)=>[ts+(i-20)*60000,80200,80250,80100,80200,1])
@@ -169,9 +170,21 @@ assert(cf.events.some(e=>e.id.startsWith('CF-')&&e.type==='Entrada'),JSON.string
 
 const {demoAccounts}=require('./cartera-demo.cjs')
 const sharedDemo=demoAccounts(barsBG.slice(0,26),new Map(),[row],[row],{missed:new Set()},ts)
-assert.equal(sharedDemo.length,2)
+assert.equal(sharedDemo.length,3)
 assert(sharedDemo[0].events.some(e=>e.type==='Entrada'))
 assert(sharedDemo[0].skips>0)
 assert.equal(sharedDemo[0].balance,250+sharedDemo[0].log.reduce((total,x)=>total+x.pnl,0))
+
+const wickBars=Array.from({length:300},(_,i)=>[ts+(i-290)*60000,79800,79880,79760,79830,1])
+wickBars[281]=[ts-9*60000,79800,79810,79300,79700,1]
+wickBars[284][4]=79700
+wickBars[291]=[ts+60000,79900,80030,79870,79900,1]
+wickBars[292]=[ts+120000,79870,79900,79280,79380,1]
+const wickRow={...row,t:ts,s:-1,L:80000,R:260,quality:true,target:78000}
+const wickDemo=demoAccounts(wickBars,new Map(),[wickRow],[],{missed:new Set()},ts,ts)
+assert.equal(wickDemo[2].events.find(e=>e.type==='Entrada').target,79300.1)
+assert.equal(wickDemo[2].n,1)
+assert(wickDemo[2].balance>250)
+assert.equal(wickDemo[1].n,0)
 console.log('OK');
 })();
