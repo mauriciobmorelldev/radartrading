@@ -1,7 +1,7 @@
 const {engine,base}=require('./engine.cjs'),assert=require('node:assert/strict');
 (async()=>{
 const run=engine(null,async()=>[[base,100,101,99,100,1]]);
-const a=await run(base);assert.equal(a.accounts.length,31);assert.equal(a.accounts[22].name,"BG + BI");assert.equal(a.end,base);
+const a=await run(base);assert.equal(a.accounts.length,33);assert.equal(a.accounts[22].name,"BG + BI");assert.equal(a.end,base);
 assert.equal((await run(base+60000)).end,base+60000);
 assert.equal(require('./api/radar.js') instanceof Function,true);
 const {minimum}=require('./radar-calidad.cjs');
@@ -111,6 +111,7 @@ const fixture={valid:true,end:base,servedAt:base+1000,accounts:a.accounts.map((v
 const first=alerts(fixture);
 assert.equal(first.length,1);
 assert(first[0].includes('U20')&&!first[0].includes(', Manual + K,'));
+assert(first[0].includes('Calidad 25x')&&first[0].includes('Conservadora 25x'))
 assert.equal(alerts(fixture).length,0);
 fixture.accounts[7].blocked=false;
 assert(alerts(fixture)[0].includes('Manual + K'));
@@ -121,7 +122,7 @@ fixture.valid=true;
 assert(alerts(fixture)[0].includes('Cierre'));
 assert(first[0].includes('BG + BI + BQ + BU')&&first[0].includes('BG + BI + BQ + BR + BS + BU'))
 assert(first[0].includes('24 + CG')&&first[0].includes('24 + CC + CF + CI')&&first[0].includes('CG + CJ + CK + CL + CM + CO'))
-assert.equal((html.match(/id="account">([\s\S]*?)<\/select>/)[1].match(/<option[^>]*>/g)||[]).length,31)
+assert.equal((html.match(/id="account">([\s\S]*?)<\/select>/)[1].match(/<option[^>]*>/g)||[]).length,33)
 assert(first[0].includes('Cartera BTC · Ganadora + Manual + K + BG'))
 assert(first[0].includes('Cartera BTC · BG + TP Mecha M5'))
 const bg=require('./bg-bi.cjs')
@@ -170,7 +171,7 @@ assert(cf.events.some(e=>e.id.startsWith('CF-')&&e.type==='Entrada'),JSON.string
 
 const {demoAccounts}=require('./cartera-demo.cjs')
 const sharedDemo=demoAccounts(barsBG.slice(0,26),new Map(),[row],[row],{missed:new Set()},ts)
-assert.equal(sharedDemo.length,3)
+assert.equal(sharedDemo.length,5)
 assert(sharedDemo[0].events.some(e=>e.type==='Entrada'))
 assert(sharedDemo[0].skips>0)
 assert.equal(sharedDemo[0].balance,250+sharedDemo[0].log.reduce((total,x)=>total+x.pnl,0))
@@ -186,5 +187,24 @@ assert.equal(wickDemo[2].events.find(e=>e.type==='Entrada').target,79300.1)
 assert.equal(wickDemo[2].n,1)
 assert(wickDemo[2].balance>250)
 assert.equal(wickDemo[1].n,0)
+
+for(const v of wickDemo.slice(3)){
+ assert.equal(v.events.find(e=>e.type==='Entrada').target,79300.1)
+ assert.equal(v.n,1)
+}
+const {grade,factor}=require('./cartera-demo.cjs')
+assert.deepEqual([0,1,2,3].map(k=>factor(k,false)),[.95,.95,1,1.2])
+assert.deepEqual([0,1,2,3].map(k=>factor(k,true)),[.8,.8,1,1.1])
+assert.equal(grade(wickBars,wickRow),grade(wickBars.slice(0,290),wickRow))
+const estimate=vm.runInNewContext(script.slice(script.indexOf('function estimate'),script.indexOf('try{const saved'))+';estimate')
+const short={L:48595.8,s:-1,stop:49147.6,target:45285,qty:.002,loss:1.18202035476,budget:.00472808151904,exitSlip:.0001}
+const example=estimate(short,250,48212.6)
+assert.equal(example.qty,.002)
+assert(Math.abs(example.margin-3.887664)<1e-7)
+assert(Math.abs(example.sl+short.loss)<1e-7)
+assert.equal(estimate(short,500,48212.6).qty,.004)
+assert.equal(estimate(short,50,48212.6),null)
+assert.equal(estimate(short,250,48212.6,0,2.5,true),null)
+assert(Math.abs(estimate({...short,carryUnit:-2},250,48212.6).now-example.now-.004)<1e-8)
 console.log('OK');
 })();

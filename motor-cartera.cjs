@@ -132,7 +132,7 @@ function simulatePortfolio(ordered, market, start, end, config) {
    const available = Math.min(requested * balance, balance * config.sharedRisk - riskUsed, balance - opening * (1 + floor()) - riskUsed)
    const qty = Math.floor(1000 * Math.min(available / unit, (balance * 5 - notional) / x.L)) / 1000
    if (qty * x.L < 50 || !Number.isFinite(qty)) { skips.size++; continue }
-   const p = { x, qty, unit, open: false, funding: 0 }
+   const p = { x, qty, unit, allocated: available / balance, open: false, funding: 0 }
    active.push(p)
    emit('Señal', p, t)
   }

@@ -8,10 +8,30 @@ const {wickTarget,wickHold}=require('./mecha-m5.cjs')
 
 const start=1798540980000
 const wickStart=1798541340000
-const names=['Cartera BTC · Ganadora + Manual + K','Cartera BTC · Ganadora + Manual + K + BG','Cartera BTC · BG + TP Mecha M5']
+const names=['Cartera BTC · Ganadora + Manual + K','Cartera BTC · Ganadora + Manual + K + BG','Cartera BTC · BG + TP Mecha M5','Cartera BTC · Mecha M5 · Calidad 25x','Cartera BTC · Mecha M5 · Conservadora 25x']
 const config={routing:'fixed',slots:2,scale:1.4,dailyMax:8,dailyLoss:.01,sharedRisk:.01,protect:true,risk:portfolioRisk,includeCurrent:true,events:true}
 
-function demoAccounts(b,pay,winnerRows,manualRows,timing,since=start,mechaSince=wickStart){
+const qualityStart=Date.UTC(2026,11,29,17,41)
+function grade(b,x){
+ const i=(x.t-b[0][0])/m, end=i-(x.t/m)%5
+ if(end<151||!Number.isInteger(i))return null
+ let prior=0,recent=0
+ for(let j=end-150;j<end;j+=5){
+  const prev=b[j-1][4]
+  let high=prev,low=prev
+  for(let k=j;k<j+5;k++){high=Math.max(high,b[k][2]);low=Math.min(low,b[k][3])}
+  const tr=(high-low)/prev
+  if(j<end-30)prior+=tr
+  else recent+=tr
+ }
+ const vol=prior?4*recent/prior:1
+ const cost=(.0002*x.L+.0007*(x.L-x.s*x.R))/x.R
+ return [x.s*(b[i-1][4]-b[i-60][1])>0,vol>=.8&&vol<=1.4,cost<=.16].filter(Boolean).length
+}
+function factor(v,conservative){
+ return v<=1?(conservative?.8:.95):v===3?(conservative?1.1:1.2):1
+}
+function demoAccounts(b,pay,winnerRows,manualRows,timing,since=start,mechaSince=wickStart,qualitySince=qualityStart){
  const now=b.at(-1)[0]+m
  const end=Math.min(now,timing.blocked??Infinity)
  const sample=end<now?b.slice(0,(end-b[0][0])/m):b
@@ -56,13 +76,27 @@ function demoAccounts(b,pay,winnerRows,manualRows,timing,since=start,mechaSince=
  }
  return names.map((name,i)=>{
   const sources=['Ganadora','Manual + K',...(i?['BG']:[])]
-  const begins=i===2?mechaSince:since
-  const candidates=i===2?rows.map(x=>alternatives.get(x)??x):rows
-  const sim=simulatePortfolio(candidates,candle,begins,end,{...config,sources,includeCurrent:!timing.blocked})
-  const positions=sim.active.map(({x,qty,unit,open})=>{
+  const begins=i>=3?qualitySince:i===2?mechaSince:since
+  let candidates=i>=2?rows.map(x=>alternatives.get(x)??x):rows
+  let risk=portfolioRisk
+  const votes=new Map()
+  if(i>=3){
+   const used=new Set()
+   candidates=candidates.filter(x=>x.t>=begins).sort((a,b)=>a.t-b.t||sources.indexOf(a.source)-sources.indexOf(b.source)).filter(x=>{
+    const k=[x.id,x.t,x.s].join('/')
+    if(used.has(k))return false
+    used.add(k)
+    const v=grade(sample,x)
+    votes.set(x,v)
+    return v!==null
+   })
+   risk=(x,ctx)=>portfolioRisk(x,ctx)*factor(votes.get(x),i===4)
+  }
+  const sim=simulatePortfolio(candidates,candle,begins,end,{...config,risk,sources,includeCurrent:!timing.blocked})
+  const positions=sim.active.map(({x,qty,unit,open,allocated})=>{
    const moved=open&&x.plan.followedTarget&&x.plan.followedTarget<=end
    const pendingCheck=x.source==='Manual + K'&&x.t===end
-   return {...x,plan:undefined,parent:undefined,status:open?'Abierta':pendingCheck?'Verificando 30 s':'Pendiente',qty,
+   return {...x,votes:votes.get(x),allocated,plan:undefined,parent:undefined,status:open?'Abierta':pendingCheck?'Verificando 30 s':'Pendiente',qty,
     stop:open?x.plan.stop:x.L-x.s*x.R,target:moved?x.plan.target:x.target,fill:open?x.fill:undefined,
     deadline:open?x.plan.deadline:undefined,loss:qty*unit,budget:qty*unit/sim.balance}
   })
@@ -80,4 +114,4 @@ function demoAccounts(b,pay,winnerRows,manualRows,timing,since=start,mechaSince=
  })
 }
 
-module.exports={demoAccounts,start,wickStart,names}
+module.exports={demoAccounts,start,wickStart,names,grade,factor}

@@ -20,7 +20,7 @@ function engine(cache,request=market){
  }
  async function refresh(end){
  if(last?.end===end)return last;
- const result=await cached('confirmed31wick-'+seed.fifth+'-'+end,100,async()=>{
+ const result=await cached('confirmed33grade-'+seed.fifth+'-'+end,100,async()=>{
  let t=b.at(-1)[0]+m;
  assert(t<=end);
  if(t>base){t=Math.max(base,t-4*m);b.length=(t-b[0][0])/m}
@@ -84,6 +84,15 @@ function engine(cache,request=market){
  const portfolioTiming=await require('./delay.cjs').verify(b,merged,shared,request,portfolioStart);
  data.accounts.push(...demoAccounts(b,funding(rates),bgRows,merged,portfolioTiming));
  data.diag=diag;
+ const pay=funding(rates)
+ for(const [i,a] of data.accounts.entries()){
+  for(const p of a.positions||[a.active]){
+   if(!p)continue
+   p.exitSlip=i>=25?.0002:.0001
+   p.carryUnit=0
+   if(p.fill)for(const [at,v] of pay)if(at>p.fill&&at<end)p.carryUnit+=p.s*v
+  }
+ }
  for(const a of data.accounts){a.events=a.events.slice(-100);a.log=a.log.slice(-500)}
  try{data.preview=require('./preview.cjs').preview(b)}catch(e){console.error('Preview',e.message);data.preview=null}
  data.computedAt=Date.now();
