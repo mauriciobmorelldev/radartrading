@@ -42,7 +42,7 @@ function simulate(b,pay,rows,initial=250,slippage=slip,risk=.02,adjust='base',pl
   }
   const fill=b[f.index][0],w=monday(fill);
   counts.set(w,1+(counts.get(w)||0));
-  const hold=id.startsWith('BG-')?240:id==='A'?60:id==='C'?240:id==='F3.2'?720:id==='Impulso'?(sig.holdMinutes??480):480;
+  const hold=/^(BG|CF)-/.test(id)?240:id==='A'?60:id==='C'?240:id==='F3.2'?720:id==='Impulso'?(sig.holdMinutes??480):480;
   const candles=b.slice(f.index,f.index+hold);
   plan.fill=fill;plan.deadline=fill+hold*m;
   for(const [j,[t]] of candles.entries())if(j&&t%(480*m)===0)assert(pay.has(t),'Funding faltante '+new Date(t).toISOString());

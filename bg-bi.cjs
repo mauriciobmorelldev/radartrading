@@ -29,6 +29,21 @@ function weight(records,slot,regime,strict){
  const edge=avg(records.slice(-60),25)
  return edge>.35?1.75:edge>.20?1.5:1.25
 }
+const newStart=Date.UTC(2026,11,29,1,20)
+function follow(b,x,p,mult){
+ const {s,R}=x,price=p.reason==='target'?p.target:b[(p.closed-b[0][0])/m][4]
+ const j=(p.closed-b[0][0])/m
+ for(let i=j+6;i<=Math.min(b.length,j+60);i++){
+  const [u,o,h,l,c]=b[i-1]
+  if(s*(c-price)<-.5*R)return
+  if(s*(c-o)<=0||s*(c-b[i-2][4])<=0||s*(c-price)<=0||s*((s>0?l:h)-price)>0)continue
+  const L=Math.round((c+price)*5)/10,t=u+m,stop=L-s*R
+  if(R/L<.002||s*(c-L)<=0)continue
+  if(b[i]&&s*(b[i][s>0?3:2]-L)<-.05)continue
+  return {...x,id:'CF-'+x.id,t,L,target:L+s*3*R,until:t+10*m,cfMult:mult,
+   unit:R+.0002*L+.0006*stop-.00000005*s*stop,extend:null,secondExtension:null}
+ }
+}
 function account(b,pay,rows,since=start,profile=0){
  const now=b.at(-1)[0]+m,signals=[],past=[],history={},events=[],log=[],active=[],rejected=[],counts=new Map()
  const day=t=>Math.floor((t-180*m)/(1440*m))
@@ -41,11 +56,34 @@ function account(b,pay,rows,since=start,profile=0){
   if(bar&&s*(bar[s>0?3:2]-L)>=-.05)past.push(x)
  }
  let balance=250,peak=250,dd=0,week,wb=250,skipped=0
+ const guarded=profile>=3,slip=guarded?.0002:.0001
+ let today,opening=250,best=0,paused=false
+ function reset(t){
+  if(today!==day(t)){today=day(t);opening=balance;best=0;paused=false}
+ }
+ function floor(){
+  return profile===3?-.01:best>=.02?.015:best>=.01?.005:best>=.005?0:-Infinity
+ }
  function settle(t){
   const done=active.filter(p=>p.closed<t).sort((a,b)=>a.closed-b.closed||b.t-a.t)
   for(const p of done){
+   if(!active.includes(p))continue
+   reset(p.closed)
    if(week!==monday(p.closed)){week=monday(p.closed);wb=balance}
    balance+=p.pnl;p.balance=balance;peak=Math.max(peak,balance);dd=Math.max(dd,1-balance/peak);log.push(p)
+   if(!guarded||done.some(y=>y!==p&&y.closed===p.closed&&!log.includes(y)&&active.includes(y)))continue
+   const gain=balance/opening-1
+   best=Math.max(best,gain)
+   if(gain<=floor()||profile===4&&best>=.01-1e-10){
+    paused=true
+    for(const y of active.slice()){
+     if(y.fill&&y.fill<=p.closed||y.until<=p.closed+m&&!y.fill)continue
+     active.splice(active.indexOf(y),1)
+     if(y.fill)counts.set(day(y.fill),counts.get(day(y.fill))-1)
+     for(let k=events.length-1;k>=0;k--)if(events[k].t===y.t&&events[k].at>p.closed+m)events.splice(k,1)
+     events.push({at:p.closed+m,t:y.t,id:y.id,s:y.s,type:'Cancelada',L:y.L,stop:y.initialStop,target:y.target,qty:y.qty})
+    }
+   }
   }
   for(let i=active.length-1;i>=0;i--){
    const p=active[i]
@@ -56,10 +94,10 @@ function account(b,pay,rows,since=start,profile=0){
  while(queue.length){
   queue.sort((a,b)=>a.t-b.t||b.score-a.score)
   const x=queue.shift(),{t,s,L,id,parent,unit}=x
-  settle(t)
+  settle(t);reset(t)
   if(week!==monday(t)){week=monday(t);wb=balance}
   const plans=[]
-  simulate(b,pay,[x],250,.0001,.01,'base',plans)
+  simulate(b,pay,[x],250,slip,.01,'base',plans)
   const p=plans[0]
   if(!p)continue
   if(p.fill===t){rejected.push({t:t+m,id,s,reason:'Cruce durante los primeros 60 s'});continue}
@@ -71,25 +109,37 @@ function account(b,pay,rows,since=start,profile=0){
   let top=-Infinity,bot=Infinity
   for(let k=Math.max(0,j-240);k<j;k++){top=Math.max(top,b[k][2]);bot=Math.min(bot,b[k][3])}
   const regime=x.relative>1.3?'volatile':j&&Math.abs(b[j-1][4]-b[Math.max(0,j-240)][1])>.55*(top-bot)?'trend':'range'
-  const mult=profile?(parent?parent.mult:weight([...(contextSeed[key]||[]),...records].filter(y=>y.closed<t),slot,regime,profile===2)):(good?1.5:1)
-  if(p.closed&&!parent)records.push({closed:p.closed,r:p.pnl/p.qty/unit,slot,regime})
+  const mult=x.cfMult??(profile?(parent?parent.mult:weight([...(contextSeed[key]||[]),...records].filter(y=>y.closed<t),slot,regime,profile===2)):(good?1.5:1))
+  if(p.closed&&!parent&&!x.cfMult){
+   const ref=[]
+   if(guarded)simulate(b,pay,[x],250,.0001,.01,'base',ref)
+   const h=ref[0]||p
+   records.push({closed:h.closed,r:h.pnl/h.qty/unit,slot,regime})
+  }
   if(t<since)continue
+  if(paused){rejected.push({t,id,s,reason:'Pausa diaria ART'});continue}
   if(active.length>=2||active.some(y=>y.s!==s||y.id===id||y.t===t)||parent&&!active.includes(parent)||
     (counts.get(day(t))||0)+active.filter(y=>!y.fill||y.fill>=t).length>=6){
     rejected.push({t,id,s,reason:'Límite de posiciones o entradas'});continue
   }
   const art=new Date(t-180*m),d=1-balance/peak,wr=balance/wb-1
-  let r=Math.min(Math.max(.005,.007/x.relative),.006)*(x.flags.sweep?1.3:1)
+  let r=Math.min(Math.max(guarded?.0035:.005,.007/x.relative),.006)*(x.flags.sweep?1.3:1)
   if(art.getUTCDay()===6||art.getUTCHours()===5)r=Math.min(r,Math.ceil(50000/L-1e-10)*.001*unit/balance+1e-10)
   else r=Math.min(.01,r*(x.quality?1.3:1)*(d>=.1?.6:d>=.05?.85:1)*(x.age<=240?1.25:1)*(wr>=.01?1.15:wr<=-.02?.75:1)*(x.relative>1.3?.8:x.relative<.8?1.1:1))
   const plus=profile&&balance>250&&d<.04?1+Math.min(.25,(balance-250)/balance):1
-  const budget=Math.min(r*mult*plus,.0056*mult*plus,parent ? .002 : 1,.008*plus-active.reduce((v,y)=>v+y.loss,0)/balance)
-  const qty=Math.floor(Math.min(balance*budget/unit,(balance*5-active.reduce((v,y)=>v+y.qty*y.L,0))/L)*1000)/1000
+  const actual=guarded?x.R+.0002*L+.0007*(L-s*x.R)*(1-s*slip):unit
+  const room=(balance-opening*(1+floor())-active.reduce((v,y)=>v+(profile===3?y.loss:y.qty*y.unit),0))/balance
+  const budget=Math.min(room,r*mult*plus,.0056*mult*plus,parent ? .002 : 1,.008*plus-active.reduce((v,y)=>v+y.qty*y.unit,0)/balance)
+  const qty=Math.floor(Math.min(balance*budget/actual,(balance*5-active.reduce((v,y)=>v+y.qty*y.L,0))/L)*1000)/1000
   if(qty*L<50){skipped++;rejected.push({t,id,s,reason:'Margen o riesgo insuficiente'});continue}
   for(const k of ['fees','funding','slippage','pnl','gain','margin'])if(p[k]!=null)p[k]*=qty/p.qty
-  Object.assign(p,{qty,budget,loss:qty*unit,good,mult});delete p.parent
+  Object.assign(p,{qty,budget,loss:qty*actual,good,mult});delete p.parent
   if(p.fill)counts.set(day(p.fill),(counts.get(day(p.fill))||0)+1)
-  if(!parent){
+  if(!parent&&!x.cfMult){
+   if(profile===4&&p.closed&&p.pnl>0){
+    const next=follow(b,x,p,mult)
+    if(next)queue.push(next)
+   }
    const child=second(b,x,p)
    if(child){child.unit=child.R+.0002*child.L+.0006*p.stop-.00000005*s*p.stop;queue.push(child)}
   }
@@ -104,6 +154,6 @@ function account(b,pay,rows,since=start,profile=0){
  }
  settle(now)
  events.sort((a,b)=>a.at-b.at)
- return {name:['BG + BI','BG + BI + BQ + BU','BG + BI + BQ + BR + BS + BU'][profile],start:since,candidates:signals.filter(x=>x.t>=since).length,rejected:rejected.slice(-50),events,log,active:active.at(-1)||null,positions:active,...summary({initial:250,balance,dd,skipped,log})}
+ return {name:['BG + BI','BG + BI + BQ + BU','BG + BI + BQ + BR + BS + BU','24 + CG','24 + CC + CF + CI'][profile],start:since,candidates:signals.filter(x=>x.t>=since).length,rejected:rejected.slice(-50),events,log,active:active.at(-1)||null,positions:active,...summary({initial:250,balance,dd,skipped,log})}
 }
-module.exports={account,start,contextStart,weight}
+module.exports={account,start,newStart,contextStart,weight}

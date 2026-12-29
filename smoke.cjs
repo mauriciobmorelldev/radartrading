@@ -1,7 +1,7 @@
 const {engine,base}=require('./engine.cjs'),assert=require('node:assert/strict');
 (async()=>{
 const run=engine(null,async()=>[[base,100,101,99,100,1]]);
-const a=await run(base);assert.equal(a.accounts.length,25);assert.equal(a.accounts[22].name,"BG + BI");assert.equal(a.end,base);
+const a=await run(base);assert.equal(a.accounts.length,27);assert.equal(a.accounts[22].name,"BG + BI");assert.equal(a.end,base);
 assert.equal((await run(base+60000)).end,base+60000);
 assert.equal(require('./api/radar.js') instanceof Function,true);
 const {minimum}=require('./radar-calidad.cjs');
@@ -120,6 +120,8 @@ assert.equal(alerts(fixture).length,0);
 fixture.valid=true;
 assert(alerts(fixture)[0].includes('Cierre'));
 assert(first[0].includes('BG + BI + BQ + BU')&&first[0].includes('BG + BI + BQ + BR + BS + BU'))
+assert(first[0].includes('24 + CG')&&first[0].includes('24 + CC + CF + CI'))
+assert.equal((html.match(/id="account">([\s\S]*?)<\/select>/)[1].match(/<option[^>]*>/g)||[]).length,27)
 const bg=require('./bg-bi.cjs')
 const ts=Date.UTC(2026,11,30,14)
 const barsBG=Array.from({length:30},(_,i)=>[ts+(i-20)*60000,80200,80250,80100,80200,1])
@@ -142,10 +144,26 @@ assert.equal(bg.weight(historyBQ,1,'range',true),1)
 assert.equal(bg.weight(historyBQ,1,'trend',true),1.75)
 assert.equal(bg.weight(historyBQ,0,'trend',true),1)
 barsBG[20][3]=80100
-for(const profile of [1,2]){
+for(const profile of [1,2,3,4]){
  const account=bg.account(barsBG.slice(0,26),new Map(),[row],ts,profile)
  assert(account.events.some(e=>e.type==='Entrada'))
  assert(account.events.some(e=>e.type==='Cierre'))
 }
+
+const winBars=barsBG.slice(0,22)
+winBars.push([ts+120000,80100,82100,80020,82040,1])
+for(let i=3;i<=10;i++)winBars.push([ts+i*60000,82000,82060,81990,82020,1])
+const laterRow={...row,t:ts+3*60000}
+const paused=bg.account(winBars,new Map(),[row,laterRow],ts,4)
+assert(paused.balance>252.5)
+assert(paused.rejected.some(e=>e.reason==='Pausa diaria ART'))
+const small={...row,target:80500,flags:{...row.flags,sweep:true}}
+const pull=winBars.map(a=>a.slice())
+for(let i=23;i<pull.length;i++)pull[i]=[pull[i][0],80510,80540,80505,80515,1]
+pull[27]=[pull[27][0],80510,80550,80490,80540,1]
+pull[28]=[pull[28][0],80540,80550,80530,80535,1]
+pull[29][3]=80500
+const cf=bg.account(pull,new Map(),[small],ts,4)
+assert(cf.events.some(e=>e.id.startsWith('CF-')&&e.type==='Entrada'),JSON.stringify(cf.events))
 console.log('OK');
 })();
