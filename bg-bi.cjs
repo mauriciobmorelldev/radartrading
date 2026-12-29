@@ -60,7 +60,7 @@ function follow(b,x,p,mult){
    unit:R+.0002*L+.0006*stop-.00000005*s*stop,extend:null,secondExtension:null}
  }
 }
-function account(b,pay,rows,since=start,profile=0){
+function account(b,pay,rows,since=start,profile=0,collect){
  const now=b.at(-1)[0]+m,signals=[],past=[],history={},events=[],log=[],active=[],rejected=[],counts=new Map()
  const day=t=>Math.floor((t-180*m)/(1440*m))
  for(const x of rows.slice().sort((a,b)=>a.t-b.t)){
@@ -118,10 +118,10 @@ function account(b,pay,rows,since=start,profile=0){
   const j=(t-b[0][0])/m
   const context=winner?marketContext(b,j,x.relative):{}
   const planSignal=winner&&context.wide&&!parent?{...x,followTarget:true}:x
-  simulate(b,pay,[planSignal],250,slip,.01,'base',plans)
+  simulate(b,pay,[planSignal],250,slip,collect?.1:.01,'base',plans)
   const p=plans[0]
   if(!p)continue
-  if(p.fill===t){rejected.push({t:t+m,id,s,reason:'Cruce durante los primeros 60 s'});continue}
+  if(!collect&&p.fill===t){rejected.push({t:t+m,id,s,reason:'Cruce durante los primeros 60 s'});continue}
   const key=id+s,records=history[key]??=[]
   const sample=[...(seed[key]||[]),...records.filter(y=>y.closed<t).map(y=>y.r)].slice(-60)
   const good=parent?parent.good:sample.length>=25&&sample.reduce((a,v)=>a+v,0)>.15*sample.length
@@ -132,11 +132,25 @@ function account(b,pay,rows,since=start,profile=0){
   const mult=x.cfMult??(profile?(parent?parent.mult:weight([...(contextSeed[key]||[]),...records].filter(y=>y.closed<t),slot,regime,profile===2)):(good?1.5:1))
   if(p.closed&&!parent&&!x.cfMult){
    const ref=[]
-   if(guarded)simulate(b,pay,[x],250,.0001,.01,'base',ref)
+   if(guarded)simulate(b,pay,[x],250,.0001,collect?.1:.01,'base',ref)
    const h=ref[0]||p
-   records.push({closed:h.closed,r:h.pnl/h.qty/unit,slot,regime})
+   if(h.closed&&p.fill!==t)records.push({closed:h.closed,r:h.pnl/h.qty/unit,slot,regime})
   }
   if(t<since)continue
+  if(collect){
+   const edgeHistory=(contextSeed[key]||[]).concat(records).filter(y=>y.closed<t).slice(-60)
+   const edge=edgeHistory.length>=25?edgeHistory.reduce((sum,y)=>sum+y.r,0)/edgeHistory.length:0
+   const candidate=collect(x,p,{session:mult>1,edge,hot:context.hot,sweep:x.flags.sweep})
+   if(p.fill===t)continue
+   const child=second(b,x,p)
+   if(child){
+    delete child.followTarget
+    const childPlans=[]
+    simulate(b,pay,[child],250,slip,.1,'base',childPlans)
+    if(childPlans[0])collect(child,childPlans[0],{parent:candidate,session:mult>1,edge,sweep:x.flags.sweep})
+   }
+   continue
+  }
   if(paused){rejected.push({t,id,s,reason:'Pausa diaria ART'});continue}
   if(active.length>=2||active.some(y=>y.s!==s||y.id===id||y.t===t)||parent&&!active.includes(parent)||
     (counts.get(day(t))||0)+active.filter(y=>!y.fill||y.fill>=t).length>=6){

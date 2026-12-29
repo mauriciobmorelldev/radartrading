@@ -1,7 +1,7 @@
 const {engine,base}=require('./engine.cjs'),assert=require('node:assert/strict');
 (async()=>{
 const run=engine(null,async()=>[[base,100,101,99,100,1]]);
-const a=await run(base);assert.equal(a.accounts.length,28);assert.equal(a.accounts[22].name,"BG + BI");assert.equal(a.end,base);
+const a=await run(base);assert.equal(a.accounts.length,30);assert.equal(a.accounts[22].name,"BG + BI");assert.equal(a.end,base);
 assert.equal((await run(base+60000)).end,base+60000);
 assert.equal(require('./api/radar.js') instanceof Function,true);
 const {minimum}=require('./radar-calidad.cjs');
@@ -110,7 +110,7 @@ const event={at:base,t:base-60000,id:'C',s:1,type:'Entrada',L:100,stop:99,target
 const fixture={valid:true,end:base,servedAt:base+1000,accounts:a.accounts.map((v,i)=>({name:v.name,start:base,blocked:i===7,events:[event]}))};
 const first=alerts(fixture);
 assert.equal(first.length,1);
-assert(first[0].includes('U20')&&!first[0].includes('Manual + K'));
+assert(first[0].includes('U20')&&!first[0].includes(', Manual + K,'));
 assert.equal(alerts(fixture).length,0);
 fixture.accounts[7].blocked=false;
 assert(alerts(fixture)[0].includes('Manual + K'));
@@ -121,7 +121,8 @@ fixture.valid=true;
 assert(alerts(fixture)[0].includes('Cierre'));
 assert(first[0].includes('BG + BI + BQ + BU')&&first[0].includes('BG + BI + BQ + BR + BS + BU'))
 assert(first[0].includes('24 + CG')&&first[0].includes('24 + CC + CF + CI')&&first[0].includes('CG + CJ + CK + CL + CM + CO'))
-assert.equal((html.match(/id="account">([\s\S]*?)<\/select>/)[1].match(/<option[^>]*>/g)||[]).length,28)
+assert.equal((html.match(/id="account">([\s\S]*?)<\/select>/)[1].match(/<option[^>]*>/g)||[]).length,30)
+assert(first[0].includes('Cartera BTC · Ganadora + Manual + K + BG'))
 const bg=require('./bg-bi.cjs')
 const ts=Date.UTC(2026,11,30,14)
 const barsBG=Array.from({length:30},(_,i)=>[ts+(i-20)*60000,80200,80250,80100,80200,1])
@@ -165,5 +166,12 @@ pull[28]=[pull[28][0],80540,80550,80530,80535,1]
 pull[29][3]=80500
 const cf=bg.account(pull,new Map(),[small],ts,4)
 assert(cf.events.some(e=>e.id.startsWith('CF-')&&e.type==='Entrada'),JSON.stringify(cf.events))
+
+const {demoAccounts}=require('./cartera-demo.cjs')
+const sharedDemo=demoAccounts(barsBG.slice(0,26),new Map(),[row],[row],{missed:new Set()},ts)
+assert.equal(sharedDemo.length,2)
+assert(sharedDemo[0].events.some(e=>e.type==='Entrada'))
+assert(sharedDemo[0].skips>0)
+assert.equal(sharedDemo[0].balance,250+sharedDemo[0].log.reduce((total,x)=>total+x.pnl,0))
 console.log('OK');
 })();
