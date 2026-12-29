@@ -29,6 +29,22 @@ function weight(records,slot,regime,strict){
  const edge=avg(records.slice(-60),25)
  return edge>.35?1.75:edge>.20?1.5:1.25
 }
+const winnerStart=Date.UTC(2026,11,29,1,26)
+function marketContext(b,index,relative){
+ if(index<1440)return {hot:false,wide:false}
+ let high=-Infinity,low=Infinity,volume=0,recentVolume=0,weeklyRange=0
+ for(let i=Math.max(0,index-10080);i<index;i++){
+  const [,,h,l,,v]=b[i]
+  weeklyRange+=h-l
+  if(i>=index-1440){high=Math.max(high,h);low=Math.min(low,l);volume+=v}
+  if(i>=index-360)recentVolume+=v
+ }
+ const expanded=high/low>1.02
+ return {
+  hot:expanded&&recentVolume*4>volume,
+  wide:index>=10080&&expanded&&relative>=1&&(high-low)/Math.sqrt(1440)>weeklyRange/10080
+ }
+}
 const newStart=Date.UTC(2026,11,29,1,20)
 function follow(b,x,p,mult){
  const {s,R}=x,price=p.reason==='target'?p.target:b[(p.closed-b[0][0])/m][4]
@@ -56,13 +72,15 @@ function account(b,pay,rows,since=start,profile=0){
   if(bar&&s*(bar[s>0?3:2]-L)>=-.05)past.push(x)
  }
  let balance=250,peak=250,dd=0,week,wb=250,skipped=0
- const guarded=profile>=3,slip=guarded?.0002:.0001
+ const winner=profile===5,guarded=profile>=3,slip=guarded?.0002:.0001
  let today,opening=250,best=0,paused=false
  function reset(t){
   if(today!==day(t)){today=day(t);opening=balance;best=0;paused=false}
  }
  function floor(){
-  return profile===3?-.01:best>=.02?.015:best>=.01?.005:best>=.005?0:-Infinity
+  const protectedFloor=best>=.02?.015:best>=.01?.005:best>=.005?0:-Infinity
+  if(profile===3)return -.01
+  return winner?Math.max(-.01,protectedFloor):protectedFloor
  }
  function settle(t){
   const done=active.filter(p=>p.closed<t).sort((a,b)=>a.closed-b.closed||b.t-a.t)
@@ -97,7 +115,10 @@ function account(b,pay,rows,since=start,profile=0){
   settle(t);reset(t)
   if(week!==monday(t)){week=monday(t);wb=balance}
   const plans=[]
-  simulate(b,pay,[x],250,slip,.01,'base',plans)
+  const j=(t-b[0][0])/m
+  const context=winner?marketContext(b,j,x.relative):{}
+  const planSignal=winner&&context.wide&&!parent?{...x,followTarget:true}:x
+  simulate(b,pay,[planSignal],250,slip,.01,'base',plans)
   const p=plans[0]
   if(!p)continue
   if(p.fill===t){rejected.push({t:t+m,id,s,reason:'Cruce durante los primeros 60 s'});continue}
@@ -105,7 +126,6 @@ function account(b,pay,rows,since=start,profile=0){
   const sample=[...(seed[key]||[]),...records.filter(y=>y.closed<t).map(y=>y.r)].slice(-60)
   const good=parent?parent.good:sample.length>=25&&sample.reduce((a,v)=>a+v,0)>.15*sample.length
   const slot=Math.floor(new Date(t).getUTCHours()/8)
-  const j=(t-b[0][0])/m
   let top=-Infinity,bot=Infinity
   for(let k=Math.max(0,j-240);k<j;k++){top=Math.max(top,b[k][2]);bot=Math.min(bot,b[k][3])}
   const regime=x.relative>1.3?'volatile':j&&Math.abs(b[j-1][4]-b[Math.max(0,j-240)][1])>.55*(top-bot)?'trend':'range'
@@ -128,8 +148,13 @@ function account(b,pay,rows,since=start,profile=0){
   else r=Math.min(.01,r*(x.quality?1.3:1)*(d>=.1?.6:d>=.05?.85:1)*(x.age<=240?1.25:1)*(wr>=.01?1.15:wr<=-.02?.75:1)*(x.relative>1.3?.8:x.relative<.8?1.1:1))
   const plus=profile&&balance>250&&d<.04?1+Math.min(.25,(balance-250)/balance):1
   const actual=guarded?x.R+.0002*L+.0007*(L-s*x.R)*(1-s*slip):unit
-  const room=(balance-opening*(1+floor())-active.reduce((v,y)=>v+(profile===3?y.loss:y.qty*y.unit),0))/balance
-  const budget=Math.min(room,r*mult*plus,.0056*mult*plus,parent ? .002 : 1,.008*plus-active.reduce((v,y)=>v+y.qty*y.unit,0)/balance)
+  const edge=winner?(contextSeed[key]||[]).concat(records).filter(y=>y.closed<t).slice(-60):[]
+  const qualifies=edge.length>=25&&edge.reduce((v,y)=>v+y.r,0)>0
+  const highQuality=x.flags.trend&&x.flags.volume&&x.flags.sweep&&qualifies
+  const boost=winner&&!parent?(context.hot?1.25:.85)*(balance>opening?1.3:1)*(highQuality?1.5:1):1
+  const room=(balance-opening*(1+floor())-active.reduce((v,y)=>v+(profile===3||winner?y.loss:y.qty*y.unit),0))/balance
+  const total=Math.min(.015,.008*plus*boost)-active.reduce((v,y)=>v+y.qty*y.unit,0)/balance
+  const budget=Math.min(room,r*mult*plus*boost,.0056*mult*plus*boost,parent ? .002 : 1,total)
   const qty=Math.floor(Math.min(balance*budget/actual,(balance*5-active.reduce((v,y)=>v+y.qty*y.L,0))/L)*1000)/1000
   if(qty*L<50){skipped++;rejected.push({t,id,s,reason:'Margen o riesgo insuficiente'});continue}
   for(const k of ['fees','funding','slippage','pnl','gain','margin'])if(p[k]!=null)p[k]*=qty/p.qty
@@ -147,6 +172,7 @@ function account(b,pay,rows,since=start,profile=0){
   emit(t,'Señal',x.target)
   if(p.fill)emit(p.fill+m,'Entrada',x.target)
   if(p.extended)emit(p.extended,'TP ampliado',p.firstTarget??p.target)
+  if(p.followedTarget)emit(p.followedTarget,'TP ampliado')
   if(p.secondExtended)emit(p.secondExtended,'Segundo TP ampliado')
   if(p.closed)emit(p.closed+m,'Cierre')
   if(p.status==='Vencida')emit(p.until,'Vencida')
@@ -154,6 +180,6 @@ function account(b,pay,rows,since=start,profile=0){
  }
  settle(now)
  events.sort((a,b)=>a.at-b.at)
- return {name:['BG + BI','BG + BI + BQ + BU','BG + BI + BQ + BR + BS + BU','24 + CG','24 + CC + CF + CI'][profile],start:since,candidates:signals.filter(x=>x.t>=since).length,rejected:rejected.slice(-50),events,log,active:active.at(-1)||null,positions:active,...summary({initial:250,balance,dd,skipped,log})}
+ return {name:['BG + BI','BG + BI + BQ + BU','BG + BI + BQ + BR + BS + BU','24 + CG','24 + CC + CF + CI','CG + CJ + CK + CL + CM + CO'][profile],start:since,candidates:signals.filter(x=>x.t>=since).length,rejected:rejected.slice(-50),events,log,active:active.at(-1)||null,positions:active,...summary({initial:250,balance,dd,skipped,log})}
 }
-module.exports={account,start,newStart,contextStart,weight}
+module.exports={account,start,newStart,winnerStart,contextStart,weight}

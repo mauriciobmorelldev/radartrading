@@ -1,7 +1,7 @@
 const {engine,base}=require('./engine.cjs'),assert=require('node:assert/strict');
 (async()=>{
 const run=engine(null,async()=>[[base,100,101,99,100,1]]);
-const a=await run(base);assert.equal(a.accounts.length,27);assert.equal(a.accounts[22].name,"BG + BI");assert.equal(a.end,base);
+const a=await run(base);assert.equal(a.accounts.length,28);assert.equal(a.accounts[22].name,"BG + BI");assert.equal(a.end,base);
 assert.equal((await run(base+60000)).end,base+60000);
 assert.equal(require('./api/radar.js') instanceof Function,true);
 const {minimum}=require('./radar-calidad.cjs');
@@ -120,8 +120,8 @@ assert.equal(alerts(fixture).length,0);
 fixture.valid=true;
 assert(alerts(fixture)[0].includes('Cierre'));
 assert(first[0].includes('BG + BI + BQ + BU')&&first[0].includes('BG + BI + BQ + BR + BS + BU'))
-assert(first[0].includes('24 + CG')&&first[0].includes('24 + CC + CF + CI'))
-assert.equal((html.match(/id="account">([\s\S]*?)<\/select>/)[1].match(/<option[^>]*>/g)||[]).length,27)
+assert(first[0].includes('24 + CG')&&first[0].includes('24 + CC + CF + CI')&&first[0].includes('CG + CJ + CK + CL + CM + CO'))
+assert.equal((html.match(/id="account">([\s\S]*?)<\/select>/)[1].match(/<option[^>]*>/g)||[]).length,28)
 const bg=require('./bg-bi.cjs')
 const ts=Date.UTC(2026,11,30,14)
 const barsBG=Array.from({length:30},(_,i)=>[ts+(i-20)*60000,80200,80250,80100,80200,1])
@@ -144,7 +144,7 @@ assert.equal(bg.weight(historyBQ,1,'range',true),1)
 assert.equal(bg.weight(historyBQ,1,'trend',true),1.75)
 assert.equal(bg.weight(historyBQ,0,'trend',true),1)
 barsBG[20][3]=80100
-for(const profile of [1,2,3,4]){
+for(const profile of [1,2,3,4,5]){
  const account=bg.account(barsBG.slice(0,26),new Map(),[row],ts,profile)
  assert(account.events.some(e=>e.type==='Entrada'))
  assert(account.events.some(e=>e.type==='Cierre'))

@@ -20,7 +20,7 @@ function engine(cache,request=market){
  }
  async function refresh(end){
  if(last?.end===end)return last;
- const result=await cached('confirmed27cg-'+seed.fifth+'-'+end,100,async()=>{
+ const result=await cached('confirmed28winner-'+seed.fifth+'-'+end,100,async()=>{
  let t=b.at(-1)[0]+m;
  assert(t<=end);
  if(t>base){t=Math.max(base,t-4*m);b.length=(t-b[0][0])/m}
@@ -79,7 +79,7 @@ function engine(cache,request=market){
  flex.push(profile,profile,profile);
  const data=build(b,funding(rates),signals,seed.start,seed.third,seed.fourth,seed.fifth,undefined,latency,extra,manual,flex);
  const bg=require('./bg-bi.cjs'),bgRows=yz.rows.map(x=>require('./radar-calidad.cjs').runner(x,60))
- for(const profile of [0,1,2,3,4])data.accounts.push(bg.account(b,funding(rates),bgRows,profile>=3?bg.newStart:profile?bg.contextStart:bg.start,profile))
+ for(const profile of [0,1,2,3,4,5])data.accounts.push(bg.account(b,funding(rates),bgRows,profile===5?bg.winnerStart:profile>=3?bg.newStart:profile?bg.contextStart:bg.start,profile))
  data.diag=diag;
  for(const a of data.accounts){a.events=a.events.slice(-100);a.log=a.log.slice(-500)}
  try{data.preview=require('./preview.cjs').preview(b)}catch(e){console.error('Preview',e.message);data.preview=null}

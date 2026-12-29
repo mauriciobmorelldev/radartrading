@@ -43,7 +43,7 @@ function simulate(b,pay,rows,initial=250,slippage=slip,risk=.02,adjust='base',pl
   const fill=b[f.index][0],w=monday(fill);
   counts.set(w,1+(counts.get(w)||0));
   const hold=/^(BG|CF)-/.test(id)?240:id==='A'?60:id==='C'?240:id==='F3.2'?720:id==='Impulso'?(sig.holdMinutes??480):480;
-  const candles=b.slice(f.index,f.index+hold);
+  const candles=b.slice(f.index,f.index+hold+(sig.followTarget?60:0));
   plan.fill=fill;plan.deadline=fill+hold*m;
   for(const [j,[t]] of candles.entries())if(j&&t%(480*m)===0)assert(pay.has(t),'Funding faltante '+new Date(t).toISOString());
   let r;
@@ -52,7 +52,7 @@ function simulate(b,pay,rows,initial=250,slippage=slip,risk=.02,adjust='base',pl
    r=replay({side:s,level:L,filled:fill,intrabar:f.intrabar,path},R,A,slippage,plan.trace);
    plan.stop=r.stop;
   }else{
-   let carry=0,liveStop=stop,rem=1;
+   let carry=0,liveStop=stop,rem=1,extendedAt=null;
    const chunk=Math.floor(q*500)/1000,partial=sig.partialR&&chunk*L>=50&&(q-chunk)*L>=50?Math.round((L+s*sig.partialR*R)*10)/10:null;
    for(const [j,[t,o,h,l,c]] of candles.entries()){
     const inside=j===0&&f.intrabar;
@@ -62,7 +62,26 @@ function simulate(b,pay,rows,initial=250,slippage=slip,risk=.02,adjust='base',pl
     else if(!inside&&s*(o-target)>.05){raw=target;reason='target'}
     else if(s*((s>0?l:h)-liveStop)<=1e-7){raw=liveStop;reason='stop'}
     else if(!inside&&s*((s>0?h:l)-target)>.05){raw=target;reason='target'}
-    else if(j+1===hold){raw=c;reason='time'}
+    else if(extendedAt===null&&j+1===hold){raw=c;reason='time'}
+    if(reason==='target'&&sig.followTarget&&extendedAt===null&&j>=5){
+     const previous=candles[j-1][4]
+     const prior=candles[j-5][4]
+     if(s*(previous-L)>=.8*s*(target-L)&&s*(previous-prior)>0){
+      liveStop=target-s*.75*R
+      extendedAt=j
+      target=Math.round((target+s*R)*10)/10
+      plan.target=target;plan.stop=liveStop;plan.followedTarget=t+m;plan.deadline=t+61*m
+      plan.trace.push([t+m,liveStop])
+      if(s*((s>0?h:l)-target)>.05)raw=target
+      else reason=undefined
+     }
+    }
+    if(!reason&&extendedAt!==null){
+     if(j===extendedAt+60){raw=c;reason='time'}
+     else if(s*(c-liveStop)>R){
+      liveStop=c-s*R;plan.stop=liveStop;plan.trace.push([t+m,liveStop])
+     }
+    }
     if(partial&&rem===1&&!inside&&reason!=='stop'&&s*((s>0?h:l)-partial)>.05){
      plan.partial={t,qty:chunk,price:partial};rem=1-chunk/q;
     }
@@ -70,13 +89,13 @@ function simulate(b,pay,rows,initial=250,slippage=slip,risk=.02,adjust='base',pl
      const limit=reason==='target',exit=raw*(1-(limit?0:s*slippage)),fees=L*maker+rem*exit*(limit?maker:taker)+(1-rem)*partial*maker;
      r={closed:t,exit,reason,fees,carry,slippage:rem*Math.abs(raw-exit),net:s*(rem*exit+(1-rem)*partial-L)-fees-carry};break;
     }
-    if(sig.extend&&j>0&&j<sig.extend.minutes&&s*(c-L)>=sig.extend.trigger*R&&!plan.extended){
+    if(extendedAt===null&&sig.extend&&j>0&&j<sig.extend.minutes&&s*(c-L)>=sig.extend.trigger*R&&!plan.extended){
      plan.initialTarget=target;
      target=Math.round((target+s*sig.extend.extra*R)*10)/10;
      plan.extended=t+m;plan.target=target;
      plan.gain=q*(s*(target-L)-(target+L)*maker);
     }
-    if(sig.secondExtension&&plan.extended&&!plan.secondExtended&&j>0&&sig.secondExtension(t+m,s,c,L,R)){
+    if(extendedAt===null&&sig.secondExtension&&plan.extended&&!plan.secondExtended&&j>0&&sig.secondExtension(t+m,s,c,L,R)){
      plan.firstTarget=target;
      target=Math.round((target+s*R)*10)/10;
      plan.secondExtended=t+m;plan.target=target;
