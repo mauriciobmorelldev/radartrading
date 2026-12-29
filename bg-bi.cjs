@@ -18,14 +18,25 @@ function second(b,x,p){
   return {...x,id:'BG-'+x.id,parent:p,L:entry,R:s*(entry-stop),t,until:t+6*m,extend:null,secondExtension:null}
  }
 }
-function account(b,pay,rows,since=start){
+
+const contextStart=Date.UTC(2026,11,29,1,9)
+const contextSeed=require('./bq-history.json')
+function weight(records,slot,regime,strict){
+ const avg=(list,min)=>list.length>=min?list.reduce((v,y)=>v+y.r,0)/list.length:0
+ if(avg(records.filter(y=>y.slot===slot).slice(-60),15)<=.15)return 1
+ if(!strict)return 1.5
+ if(avg(records.filter(y=>y.regime===regime).slice(-60),15)<=0)return 1
+ const edge=avg(records.slice(-60),25)
+ return edge>.35?1.75:edge>.20?1.5:1.25
+}
+function account(b,pay,rows,since=start,profile=0){
  const now=b.at(-1)[0]+m,signals=[],past=[],history={},events=[],log=[],active=[],rejected=[],counts=new Map()
  const day=t=>Math.floor((t-180*m)/(1440*m))
  for(const x of rows.slice().sort((a,b)=>a.t-b.t)){
-  if(x.t<since-240*m||x.t>now)continue
+  if(x.t<(profile?Date.UTC(2026,11,27,23,1)-240*m:since-240*m)||x.t>now)continue
   const {s,L,R,t,id,flags}=x,stop=L-s*R,unit=R+.0002*L+.0006*stop-.00000005*s*stop
   const score=[flags.trend,flags.volume,flags.sweep,x.quality,s*(x.target-L)/R>=4,unit/R<=1.16].filter(Boolean).length
-  if(t>=since)signals.push({...x,unit,score,age:(t-(past.findLast(y=>y.t<t&&y.s===s&&y.id!==id)?.t??-Infinity))/m})
+  if(t>=since||(profile&&t>=Date.UTC(2026,11,27,23,1)))signals.push({...x,unit,score,age:(t-(past.findLast(y=>y.t<t&&y.s===s&&y.id!==id)?.t??-Infinity))/m})
   const bar=b[(t-b[0][0])/m]
   if(bar&&s*(bar[s>0?3:2]-L)>=-.05)past.push(x)
  }
@@ -55,7 +66,14 @@ function account(b,pay,rows,since=start){
   const key=id+s,records=history[key]??=[]
   const sample=[...(seed[key]||[]),...records.filter(y=>y.closed<t).map(y=>y.r)].slice(-60)
   const good=parent?parent.good:sample.length>=25&&sample.reduce((a,v)=>a+v,0)>.15*sample.length
-  if(p.closed&&!parent)records.push({closed:p.closed,r:p.pnl/p.qty/unit})
+  const slot=Math.floor(new Date(t).getUTCHours()/8)
+  const j=(t-b[0][0])/m
+  let top=-Infinity,bot=Infinity
+  for(let k=Math.max(0,j-240);k<j;k++){top=Math.max(top,b[k][2]);bot=Math.min(bot,b[k][3])}
+  const regime=x.relative>1.3?'volatile':j&&Math.abs(b[j-1][4]-b[Math.max(0,j-240)][1])>.55*(top-bot)?'trend':'range'
+  const mult=profile?(parent?parent.mult:weight([...(contextSeed[key]||[]),...records].filter(y=>y.closed<t),slot,regime,profile===2)):(good?1.5:1)
+  if(p.closed&&!parent)records.push({closed:p.closed,r:p.pnl/p.qty/unit,slot,regime})
+  if(t<since)continue
   if(active.length>=2||active.some(y=>y.s!==s||y.id===id||y.t===t)||parent&&!active.includes(parent)||
     (counts.get(day(t))||0)+active.filter(y=>!y.fill||y.fill>=t).length>=6){
     rejected.push({t,id,s,reason:'Límite de posiciones o entradas'});continue
@@ -64,12 +82,12 @@ function account(b,pay,rows,since=start){
   let r=Math.min(Math.max(.005,.007/x.relative),.006)*(x.flags.sweep?1.3:1)
   if(art.getUTCDay()===6||art.getUTCHours()===5)r=Math.min(r,Math.ceil(50000/L-1e-10)*.001*unit/balance+1e-10)
   else r=Math.min(.01,r*(x.quality?1.3:1)*(d>=.1?.6:d>=.05?.85:1)*(x.age<=240?1.25:1)*(wr>=.01?1.15:wr<=-.02?.75:1)*(x.relative>1.3?.8:x.relative<.8?1.1:1))
-  const mult=good?1.5:1
-  const budget=Math.min(r*mult,.0056*mult,parent ? .002 : 1,.008-active.reduce((v,y)=>v+y.loss,0)/balance)
+  const plus=profile&&balance>250&&d<.04?1+Math.min(.25,(balance-250)/balance):1
+  const budget=Math.min(r*mult*plus,.0056*mult*plus,parent ? .002 : 1,.008*plus-active.reduce((v,y)=>v+y.loss,0)/balance)
   const qty=Math.floor(Math.min(balance*budget/unit,(balance*5-active.reduce((v,y)=>v+y.qty*y.L,0))/L)*1000)/1000
   if(qty*L<50){skipped++;rejected.push({t,id,s,reason:'Margen o riesgo insuficiente'});continue}
   for(const k of ['fees','funding','slippage','pnl','gain','margin'])if(p[k]!=null)p[k]*=qty/p.qty
-  Object.assign(p,{qty,budget,loss:qty*unit,good});delete p.parent
+  Object.assign(p,{qty,budget,loss:qty*unit,good,mult});delete p.parent
   if(p.fill)counts.set(day(p.fill),(counts.get(day(p.fill))||0)+1)
   if(!parent){
    const child=second(b,x,p)
@@ -86,6 +104,6 @@ function account(b,pay,rows,since=start){
  }
  settle(now)
  events.sort((a,b)=>a.at-b.at)
- return {name:'BG + BI',start:since,candidates:signals.length,rejected:rejected.slice(-50),events,log,active:active.at(-1)||null,positions:active,...summary({initial:250,balance,dd,skipped,log})}
+ return {name:['BG + BI','BG + BI + BQ + BU','BG + BI + BQ + BR + BS + BU'][profile],start:since,candidates:signals.filter(x=>x.t>=since).length,rejected:rejected.slice(-50),events,log,active:active.at(-1)||null,positions:active,...summary({initial:250,balance,dd,skipped,log})}
 }
-module.exports={account,start}
+module.exports={account,start,contextStart,weight}

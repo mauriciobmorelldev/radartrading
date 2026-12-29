@@ -20,7 +20,7 @@ function engine(cache,request=market){
  }
  async function refresh(end){
  if(last?.end===end)return last;
- const result=await cached('confirmed23bi-'+seed.fifth+'-'+end,100,async()=>{
+ const result=await cached('confirmed25bq-'+seed.fifth+'-'+end,100,async()=>{
  let t=b.at(-1)[0]+m;
  assert(t<=end);
  if(t>base){t=Math.max(base,t-4*m);b.length=(t-b[0][0])/m}
@@ -78,7 +78,8 @@ function engine(cache,request=market){
  const profile={rows:confluence(yz.rows,timingAA.missed),timing:timingAA};
  flex.push(profile,profile,profile);
  const data=build(b,funding(rates),signals,seed.start,seed.third,seed.fourth,seed.fifth,undefined,latency,extra,manual,flex);
- data.accounts.push(require('./bg-bi.cjs').account(b,funding(rates),yz.rows.map(x=>require('./radar-calidad.cjs').runner(x,60))))
+ const bg=require('./bg-bi.cjs'),bgRows=yz.rows.map(x=>require('./radar-calidad.cjs').runner(x,60))
+ for(const profile of [0,1,2])data.accounts.push(bg.account(b,funding(rates),bgRows,profile?bg.contextStart:bg.start,profile))
  data.diag=diag;
  for(const a of data.accounts){a.events=a.events.slice(-100);a.log=a.log.slice(-500)}
  try{data.preview=require('./preview.cjs').preview(b)}catch(e){console.error('Preview',e.message);data.preview=null}
