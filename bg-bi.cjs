@@ -1,0 +1,91 @@
+const {simulate,summary,monday,minute:m}=require('./acf-simulador.cjs')
+const seed=require('./bi-history.json')
+const start=Date.UTC(2026,11,29,1,5)
+function second(b,x,p){
+ if(!p.fill)return
+ const {s,L,R}=x,off=s>0?3:2
+ const first=(p.fill-b[0][0])/m
+ let armed=false
+ for(let i=first;i<Math.min(first+60,b.length);i++){
+  const [u,,,,c]=b[i],t=u+m
+  if(p.closed&&t>=p.closed)break
+  if(s*(c-L)>.5*R)armed=true
+  if(!armed||s*(c-L)<=0||i<15)continue
+  const level=Math.min(...b.slice(i-15,i).map(v=>s*v[off]))
+  if(s*b[i][off]>=level||s*c<=level)continue
+  const entry=Math.round((c+b[i][off])*5)/10,stop=L-s*R
+  if(s*(entry-stop)/entry<.002||s*(entry-L)<=0||s*(c-entry)<=0||s*(x.target-entry)<=0)return
+  return {...x,id:'BG-'+x.id,parent:p,L:entry,R:s*(entry-stop),t,until:t+6*m,extend:null,secondExtension:null}
+ }
+}
+function account(b,pay,rows,since=start){
+ const now=b.at(-1)[0]+m,signals=[],past=[],history={},events=[],log=[],active=[],rejected=[],counts=new Map()
+ const day=t=>Math.floor((t-180*m)/(1440*m))
+ for(const x of rows.slice().sort((a,b)=>a.t-b.t)){
+  if(x.t<since-240*m||x.t>now)continue
+  const {s,L,R,t,id,flags}=x,stop=L-s*R,unit=R+.0002*L+.0006*stop-.00000005*s*stop
+  const score=[flags.trend,flags.volume,flags.sweep,x.quality,s*(x.target-L)/R>=4,unit/R<=1.16].filter(Boolean).length
+  if(t>=since)signals.push({...x,unit,score,age:(t-(past.findLast(y=>y.t<t&&y.s===s&&y.id!==id)?.t??-Infinity))/m})
+  const bar=b[(t-b[0][0])/m]
+  if(bar&&s*(bar[s>0?3:2]-L)>=-.05)past.push(x)
+ }
+ let balance=250,peak=250,dd=0,week,wb=250,skipped=0
+ function settle(t){
+  const done=active.filter(p=>p.closed<t).sort((a,b)=>a.closed-b.closed||b.t-a.t)
+  for(const p of done){
+   if(week!==monday(p.closed)){week=monday(p.closed);wb=balance}
+   balance+=p.pnl;p.balance=balance;peak=Math.max(peak,balance);dd=Math.max(dd,1-balance/peak);log.push(p)
+  }
+  for(let i=active.length-1;i>=0;i--){
+   const p=active[i]
+   if(p.closed<t||(!p.fill&&p.until<=t))active.splice(i,1)
+  }
+ }
+ const queue=signals.filter(x=>x.score>=3)
+ while(queue.length){
+  queue.sort((a,b)=>a.t-b.t||b.score-a.score)
+  const x=queue.shift(),{t,s,L,id,parent,unit}=x
+  settle(t)
+  if(week!==monday(t)){week=monday(t);wb=balance}
+  const plans=[]
+  simulate(b,pay,[x],250,.0001,.01,'base',plans)
+  const p=plans[0]
+  if(!p)continue
+  if(p.fill===t){rejected.push({t:t+m,id,s,reason:'Cruce durante los primeros 60 s'});continue}
+  const key=id+s,records=history[key]??=[]
+  const sample=[...(seed[key]||[]),...records.filter(y=>y.closed<t).map(y=>y.r)].slice(-60)
+  const good=parent?parent.good:sample.length>=25&&sample.reduce((a,v)=>a+v,0)>.15*sample.length
+  if(p.closed&&!parent)records.push({closed:p.closed,r:p.pnl/p.qty/unit})
+  if(active.length>=2||active.some(y=>y.s!==s||y.id===id||y.t===t)||parent&&!active.includes(parent)||
+    (counts.get(day(t))||0)+active.filter(y=>!y.fill||y.fill>=t).length>=6){
+    rejected.push({t,id,s,reason:'Límite de posiciones o entradas'});continue
+  }
+  const art=new Date(t-180*m),d=1-balance/peak,wr=balance/wb-1
+  let r=Math.min(Math.max(.005,.007/x.relative),.006)*(x.flags.sweep?1.3:1)
+  if(art.getUTCDay()===6||art.getUTCHours()===5)r=Math.min(r,Math.ceil(50000/L-1e-10)*.001*unit/balance+1e-10)
+  else r=Math.min(.01,r*(x.quality?1.3:1)*(d>=.1?.6:d>=.05?.85:1)*(x.age<=240?1.25:1)*(wr>=.01?1.15:wr<=-.02?.75:1)*(x.relative>1.3?.8:x.relative<.8?1.1:1))
+  const mult=good?1.5:1
+  const budget=Math.min(r*mult,.0056*mult,parent ? .002 : 1,.008-active.reduce((v,y)=>v+y.loss,0)/balance)
+  const qty=Math.floor(Math.min(balance*budget/unit,(balance*5-active.reduce((v,y)=>v+y.qty*y.L,0))/L)*1000)/1000
+  if(qty*L<50){skipped++;rejected.push({t,id,s,reason:'Margen o riesgo insuficiente'});continue}
+  for(const k of ['fees','funding','slippage','pnl','gain','margin'])if(p[k]!=null)p[k]*=qty/p.qty
+  Object.assign(p,{qty,budget,loss:qty*unit,good});delete p.parent
+  if(p.fill)counts.set(day(p.fill),(counts.get(day(p.fill))||0)+1)
+  if(!parent){
+   const child=second(b,x,p)
+   if(child){child.unit=child.R+.0002*child.L+.0006*p.stop-.00000005*s*p.stop;queue.push(child)}
+  }
+  const emit=(at,type,target=p.target)=>events.push({at,t,id,s,type,L,stop:p.stop,target,qty,risk:budget,until:p.until,deadline:p.deadline,pnl:type==='Cierre'?p.pnl:undefined})
+  emit(t,'Señal',x.target)
+  if(p.fill)emit(p.fill+m,'Entrada',x.target)
+  if(p.extended)emit(p.extended,'TP ampliado',p.firstTarget??p.target)
+  if(p.secondExtended)emit(p.secondExtended,'Segundo TP ampliado')
+  if(p.closed)emit(p.closed+m,'Cierre')
+  if(p.status==='Vencida')emit(p.until,'Vencida')
+  active.push(p)
+ }
+ settle(now)
+ events.sort((a,b)=>a.at-b.at)
+ return {name:'BG + BI',start:since,candidates:signals.length,rejected:rejected.slice(-50),events,log,active:active.at(-1)||null,positions:active,...summary({initial:250,balance,dd,skipped,log})}
+}
+module.exports={account,start}

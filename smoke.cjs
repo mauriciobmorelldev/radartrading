@@ -1,7 +1,7 @@
 const {engine,base}=require('./engine.cjs'),assert=require('node:assert/strict');
 (async()=>{
 const run=engine(null,async()=>[[base,100,101,99,100,1]]);
-const a=await run(base);assert.equal(a.accounts.length,22);assert.equal(a.end,base);
+const a=await run(base);assert.equal(a.accounts.length,23);assert.equal(a.accounts[22].name,"BG + BI");assert.equal(a.end,base);
 assert.equal((await run(base+60000)).end,base+60000);
 assert.equal(require('./api/radar.js') instanceof Function,true);
 const {minimum}=require('./radar-calidad.cjs');
@@ -119,5 +119,22 @@ fixture.accounts[16].events=[{...event,type:'Cierre',pnl:1}];
 assert.equal(alerts(fixture).length,0);
 fixture.valid=true;
 assert(alerts(fixture)[0].includes('Cierre'));
+assert(first[0].includes('BG + BI'))
+const bg=require('./bg-bi.cjs')
+const ts=Date.UTC(2026,11,30,14)
+const barsBG=Array.from({length:30},(_,i)=>[ts+(i-20)*60000,80200,80250,80100,80200,1])
+const row={...signal,R:260,relative:2,quality:false,t:ts,until:ts+600000,target:82000,flags:{trend:true,volume:true}}
+const replay=n=>bg.account(barsBG.slice(0,n),new Map(),[row],ts)
+assert.equal(replay(20).active.status,'Pendiente')
+barsBG[21]=[ts+60000,80200,80300,79999,80100,1]
+assert.equal(replay(22).active.status,'Abierta')
+barsBG[22]=[ts+120000,80100,80400,79990,80300,1]
+barsBG[23][3]=80180;assert.equal(replay(23).positions.length,2)
+barsBG[24]=[ts+240000,80200,80250,79999,80200,1]
+assert.equal(replay(25).events.filter(x=>x.type==='Entrada').length,2)
+barsBG[25]=[ts+300000,80200,80250,79500,79600,1]
+assert.equal(replay(26).n,2)
+barsBG[20][3]=79999
+assert.equal(replay(26).n,0)
 console.log('OK');
 })();
