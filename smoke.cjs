@@ -208,6 +208,26 @@ assert.equal(estimate(short,50,48212.6),null)
 assert.equal(estimate(short,250,48212.6,0,2.5,true),null)
 assert(Math.abs(estimate({...short,carryUnit:-2},250,48212.6).now-example.now-.004)<1e-8)
 
+{
+ const elems={capital:{value:'250',validity:{valid:true}},followBalance:{checked:true},account:{selectedIndex:0},activePlans:{replaceChildren(){},add(){}},numbers:{},balanceInfo:{}}
+ const saved=new Map()
+ const data={valid:true,accounts:[{name:'A',balance:250.955,active:short},{name:'B',balance:220,active:short}],charts:{1:[[0,0,0,0,48500]]}}
+ const calculate=vm.runInNewContext(script.slice(script.indexOf('function estimate'),script.indexOf('function render()'))+';calculate',{data,$:id=>elems[id],Option:function(){},fmt:String,time:String,side:String,localStorage:{getItem:k=>saved.get(k)??null,setItem:(k,v)=>saved.set(k,v)}})
+ calculate()
+ assert.equal(elems.capital.value,'250.96')
+ elems.account.selectedIndex=1
+ calculate()
+ assert.equal(elems.capital.value,'220.00')
+ assert(elems.numbers.innerHTML.includes('0.002 BTC'))
+ elems.followBalance.checked=false;elems.followBalance.onchange()
+ elems.capital.value='500';elems.capital.oninput()
+ assert(elems.numbers.innerHTML.includes('0.004 BTC'))
+ data.accounts[1].balance=215
+ elems.followBalance.checked=true;elems.followBalance.onchange()
+ assert.equal(elems.capital.value,'215.00')
+ assert.equal(saved.get('radar.capital'),'500')
+}
+
 const {defensive}=require('./cartera-demo.cjs')
 wickBars[229][4]=79900;assert.equal(defensive(wickBars,wickRow),false)
 assert.equal(defensive(wickBars,{...wickRow,s:1}),true)
