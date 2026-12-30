@@ -26,7 +26,7 @@ function wallet(accounts,end){
    const duplicate=[e.t,e.s,Math.round(e.L*10)].join('/')
    if(seen.has(duplicate))continue
    seen.add(duplicate)
-   const reject=reason=>rejected.push({t:e.t,id:e.id,source:name,reason})
+   const reject=(reason,detail={})=>rejected.push({t:e.t,id:e.id,source:name,reason,s:e.s,L:e.L,target:e.target,...detail})
    if(positions.some(x=>x.s!==e.s)){reject('Dirección opuesta');continue}
    if(positions.some(x=>Math.abs(x.L/e.L-1)<.0001||x.t===e.t&&x.id===e.id)){reject('Coincidencia');continue}
    if(positions.length>=2||count+positions.filter(x=>!x.fill).length>=8){reject('Límite de órdenes');continue}
@@ -36,7 +36,12 @@ function wallet(accounts,end){
    const floor=dayBest>=.02?.015:dayBest>=.01?.005:dayBest>=.005?0:-.01
    const room=Math.min(balance*.01-used,balance-opening*(1+floor)-used,balance*e.risk)
    const qty=Math.floor(1000*Math.min(room/unit,(balance*5-notional)/e.L)+1e-9)/1000
-   if(!(qty>0&&unit>0&&qty*e.L>=50)){reject('Riesgo o margen disponible');continue}
+   if(!(qty>0&&unit>0&&qty*e.L>=50)){
+    const minimum=Math.ceil(50000/e.L)/1000
+    const limits=[['Riesgo conjunto',balance*.01-used],['Protección diaria',balance-opening*(1+floor)-used],['Riesgo del perfil',balance*e.risk],['Margen disponible',(balance*5-notional)*unit/e.L]]
+    reject('Riesgo o margen disponible',{limit:limits.sort((a,b)=>a[1]-b[1])[0][0],room:Math.max(0,room),minimum,required:minimum*unit})
+    continue
+   }
    p={ref,owner:i,source:name,t:e.t,id:e.id,s:e.s,L:e.L,stop,target:e.target,until:e.until,qty,loss:qty*unit,budget:qty*unit/balance,allocated:room/balance,exitSlip:slip,status:'Pendiente',flags:{}}
    positions.push(p)
   }else if(!p)continue
@@ -60,6 +65,16 @@ function wallet(accounts,end){
   if(!x){pending=Math.min(pending,p.t);continue}
   for(const k of ['carryUnit','deadline','flags','status','stop','target','extended','secondExtended'])if(x[k]!=null)p[k]=x[k]
  }
- return {name:'Cuenta única · BTC',balance,initial:250,dd,start,blocked:Number.isFinite(pending)?pending:null,candidates,n:log.length,win:log.filter(x=>x.pnl>0).length,positions,active:positions.at(-1)||null,events:events.slice(-100),log:log.slice(-500),rejected:rejected.slice(-50)}
+ const day=artDay(end),shift=10800000,dt=new Date(end-shift)
+ const week=day-(dt.getUTCDay()+6)%7,month=day-dt.getUTCDate()+1
+ const returns=[day,week,month].map(d=>{
+  const net=log.reduce((n,x)=>n+(artDay(x.closed)>=d?x.pnl:0),0)
+  return {net,pct:100*net/(balance-net),partial:start>d*86400000+shift}
+ })
+ const used=positions.reduce((n,x)=>n+x.loss,0)
+ const floor=dayBest>=.02?.015:dayBest>=.01?.005:dayBest>=.005?0:-.01
+ const daily=day===date?balance-opening*(1+floor):balance*.01
+ const risk={used,cap:balance*.01,free:Math.max(0,Math.min(balance*.01,daily)-used),protected:day===date&&floor>=0}
+ return {name:'Cuenta única · BTC',balance,initial:250,dd,start,blocked:Number.isFinite(pending)?pending:null,candidates,n:log.length,win:log.filter(x=>x.pnl>0).length,positions,active:positions.at(-1)||null,events:events.slice(-100),log:log.slice(-500),rejected:rejected.slice(-50),risk,returns}
 }
 module.exports={wallet}

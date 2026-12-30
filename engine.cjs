@@ -20,7 +20,7 @@ function engine(cache,request=market){
  }
  async function refresh(end){
  if(last?.end===end)return last;
- const result=await cached('wallet34-v1-'+seed.fifth+'-'+end,100,async()=>{
+ const result=await cached('wallet34-v2-'+seed.fifth+'-'+end,100,async()=>{
  let t=b.at(-1)[0]+m;
  assert(t<=end);
  if(t>base){t=Math.max(base,t-4*m);b.length=(t-b[0][0])/m}

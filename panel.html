@@ -58,7 +58,23 @@ main>details,footer{color:#b6bec9;padding:14px 4px}#alert:not(:empty){margin:8px
 <div id="feed">Consultando Binance Futures…</div></section>
 <section id="ticket"><div class="row"><h2>Operación demo</h2><small>BTCUSDT</small></div><label>Vista del gráfico<select aria-label="Cuenta" autocomplete="off" id="account"><optgroup label="Laboratorio · Solo referencia"><option>Calidad</option><option>Protección suave</option><option>Calidad 3R · 16 h</option><option>Adaptativa 3R–6R</option><option>Adaptativa · 90 min</option><option>90 min · Mínimo sáb / 05 h</option><option>Manual · 30 s</option><option>Manual + K</option><option>Flexible · 1,20 ATR</option><option>Flexible · 1,21 ATR</option><option>Flexible · 1,20 ATR · K 4,5R</option><option>Flexible · 1,21 ATR · K 4,5R</option><option>Flexible · 1,20 ATR · Extensión 75 min</option><option>Flexible · 1,20 ATR · Extensión 60 min + K7</option><option>Pendiente libre · 20%</option><option>Pendiente libre · 25%</option><option>Pendiente libre · 20% + U20</option><option>Y1 + Z2</option><option>Y2 + Z2</option><option>AA · Moderado</option><option>AA · Equilibrado</option><option>AA · Agresivo</option><option>BG + BI</option><option>BG + BI + BQ + BU</option><option>BG + BI + BQ + BR + BS + BU</option><option>24 + CG</option><option>24 + CC + CF + CI</option><option>CG + CJ + CK + CL + CM + CO</option><option>Cartera BTC · Ganadora + Manual + K</option><option>Cartera BTC · Ganadora + Manual + K + BG</option><option>Cartera BTC · BG + TP Mecha M5</option><option>Cartera BTC · Mecha M5 · Calidad 25x</option><option>Cartera BTC · Mecha M5 · Conservadora 25x</option><option>Cartera BTC · S8 dinámica 25x</option></optgroup><option selected>Cuenta única · 34 estrategias</option></select></label>
 <small id="view"></small><div class="pair"><div>Saldo compartido<strong id="cash">—</strong></div><div>PnL flotante est.<strong id="float">—</strong></div></div>
+<div id="signalClock" class="up"></div>
 <div id="orders"></div><details><summary>Detalles del gráfico</summary><div id="plan"></div></details></section></div>
+<section id="walletHealth" aria-label="Estado de la cuenta única">
+<div class="row"><h2>Cuenta única</h2><small id="exposure"></small></div>
+<div id="walletMetrics"></div>
+<details id="decisionLog"><summary id="lastDecision">Descartes de la cuenta</summary><div id="denials"></div></details>
+</section>
+<style>
+#walletHealth{margin:10px 0;padding:13px 16px}#walletHealth h2{font-size:15px}
+#walletMetrics{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:12px 0}
+#walletMetrics strong{display:block;font-size:16px;line-height:1.55}
+#walletMetrics div{border-left:2px solid #333c46;padding-left:10px}
+#decisionLog{padding-top:10px;border-top:1px solid var(--line);font-size:13px}
+#decisionLog summary,#signalClock{color:var(--gold);line-height:1.5}
+#denials p{margin:8px 0}#signalClock{white-space:pre-line;font-size:12px}
+@media(max-width:700px){#walletMetrics{grid-template-columns:repeat(3,1fr);gap:10px 4px}#walletMetrics div{padding-left:5px}#walletMetrics strong{font-size:14px}#walletHealth{padding:10px}#walletMetrics small{font-size:11px}}
+</style>
 <div id="dock"><nav><button data-pane="historyPane"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 1 3 7M3 5v7h6M12 7v5l4 2"/></svg>Registro</button><button data-pane="diagnostics"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h5l3-9 4 18 3-9h5"/></svg>Diagnóstico</button><button data-pane="pre"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17h16l-2-4V9a6 6 0 0 0-12 0v4zM10 20q2 3 4 0"/></svg>Prealertas</button><button data-pane="sizing"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h16v20H4zM8 7h8M8 12h1m6 0h1M8 17h1m6 0h1"/></svg>Calculador</button></nav>
 <section id="historyPane"><div class="row"><h2>Registro de señales y ejecuciones</h2><button id="csv">Exportar cierres ↓</button></div><div class="scroll" id="events"></div><p id="since"></p><p id="worker"></p></section>
 
@@ -132,6 +148,40 @@ function connect(){
  ws.onclose=()=>{if(socket===ws)setTimeout(connect,Math.min(20000,1000*2**retry++))}
  ws.onerror=()=>ws.close()
 }
+function showWallet(){
+ const w=data.wallet,r=w.risk
+ $('exposure').textContent=!data.valid||w.blocked?'En pausa · Último estado conocido':w.positions.length+' de 2 órdenes · '+(r?.protected?'Protección diaria activa':'Límite conjunto 1%')
+ if(!r||!w.returns)return
+ const cell=(label,value,foot,cls='')=>'<div><small>'+label+'</small><strong class="'+cls+'">'+value+'</strong><small>'+foot+'</small></div>'
+ $('walletMetrics').innerHTML=w.returns.map((v,i)=>cell(['Hoy','Semana','Mes'][i]+(v.partial?' · parcial':''),(v.pct>0?'+':'')+fmt(v.pct)+'%',fmt(v.net)+' USDT',color(v.pct))).join('')+
+  cell('Riesgo usado',fmt(r.used)+' USDT','Tope '+fmt(r.cap))+
+  cell('Riesgo libre',fmt(r.free)+' USDT','Antes del filtro del plan')
+ const rows=w.rejected.slice(-10).reverse()
+ const title=x=>time(x.t)+' ART · '+x.id+' '+side(x)+' · '+(x.limit||x.reason)
+ $('lastDecision').textContent=rows.length?'Último descarte · '+title(rows[0]):'Sin descartes en la cuenta'
+ $('denials').replaceChildren(...rows.map(x=>{
+  const el=document.createElement('p')
+  el.textContent=title(x)+' · '+x.source+' · Entrada '+fmt(x.L)+(x.required!=null?' · Mínimo '+fmt(x.minimum,3)+' BTC · Riesgo necesario '+fmt(x.required)+' USDT · Presupuesto '+fmt(x.room)+' USDT':'')
+  return el
+ }))
+}
+let syncStart=0
+function signalClock(){
+ if(!data?.wallet)return
+ const now=data.servedAt+performance.now()-syncStart,notes=[]
+ const left=t=>{const n=Math.max(0,Math.ceil((t-now)/1000));return Math.floor(n/60)+':'+String(n%60).padStart(2,'0')}
+ if(data.valid&&!data.wallet.blocked){
+  for(const x of data.wallet.positions)if(!x.fill){
+   const diff=x.s*(quote()-x.L)
+   notes.push('Límite '+side(x)+' · '+(x.until<=now?'Verificando vencimiento':(diff>0?'Faltan '+fmt(diff)+' USDT de precio':'Verificando cruce al cierre')+' · Vence en '+left(x.until)))
+  }
+  for(const e of data.preview||[])if(e.indices.some(i=>eligible(data,i)&&!data.accounts[i].active)){
+   notes.push('Prealerta '+e.id+' '+side(e)+' · '+(now<e.t?'Sin confirmar · '+left(e.t):'Verificando cierre'))
+  }
+ }
+ $('signalClock').textContent=notes.join('\n')
+}
+setInterval(signalClock,1000)
 function ticket(selected,price){
  const a=data.wallet
  $('cash').textContent=fmt(a.balance)+' USDT'
@@ -266,6 +316,7 @@ function render(){
  $('price').textContent=fmt(data.charts[1].at(-1)[4],1);
  $('feed').textContent='Binance Futures · '+(valid?'Última vela de 1 min cerrada a las ':'Datos en pausa desde ')+time(end).slice(-5)+' ART · Señales al cierre';
  const legacy=accounts[7],main=data.wallet,active=main.active;
+ showWallet();signalClock()
  $('view').textContent=i===34?'Las coincidencias cuentan una sola vez.':'Gráfico de laboratorio. La operación y el saldo siguen siendo los de la cuenta única.';
  $('balance').textContent=fmt(main.balance)+' USDT';
  $('stats').textContent=main.n+' cierres · '+fmt(main.balance-250)+' USDT netos';
@@ -357,7 +408,7 @@ async function update(){
  const begin=performance.now();
  try{
  const next=await (await fetch('/estado',{signal:AbortSignal.timeout(55000)})).json();if(!next.accounts?.[7]||!next.diag||!next.wallet)throw Error();
- next.accounts.push(next.wallet);
+ syncStart=performance.now();next.accounts.push(next.wallet);
  data=next;render();
  const messages=measure(performance.now()-begin);
  const fresh=alerts(data).concat(messages);
