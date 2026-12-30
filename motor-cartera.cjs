@@ -34,7 +34,7 @@ function simulatePortfolio(ordered, market, start, end, config) {
  function emit(type, p, at, extra = {}) {
   if (!config.events) return
   const { t, source, id, L, R, s, target, until } = p.x
-  events.push({ type, at, t, source, id, L, stop: L - s * R, s, target, until, qty: p.qty, ...extra })
+  events.push({ type, at, t, source, id, L, stop: L - s * R, s, target, until, qty: p.qty, risk:p.allocated, ...extra })
  }
  function advance(t) {
   while (active.length && minute < t) {

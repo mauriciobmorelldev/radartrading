@@ -123,7 +123,7 @@ fixture.valid=true;
 assert(alerts(fixture)[0].includes('Cierre'));
 assert(first[0].includes('BG + BI + BQ + BU')&&first[0].includes('BG + BI + BQ + BR + BS + BU'))
 assert(first[0].includes('24 + CG')&&first[0].includes('24 + CC + CF + CI')&&first[0].includes('CG + CJ + CK + CL + CM + CO'))
-assert.equal((html.match(/id="account">([\s\S]*?)<\/select>/)[1].match(/<option[^>]*>/g)||[]).length,34)
+assert.equal((html.match(/id="account">([\s\S]*?)<\/select>/)[1].match(/<option[^>]*>/g)||[]).length,35)
 assert(first[0].includes('Cartera BTC · Ganadora + Manual + K + BG'))
 assert(first[0].includes('Cartera BTC · BG + TP Mecha M5'))
 const bg=require('./bg-bi.cjs')
@@ -241,3 +241,35 @@ assert.equal(dup[5].events.filter(x=>x.type==='Entrada').length,1)
 assert.equal(dup[5].events.find(x=>x.type==='Entrada').source,'Ganadora')
 console.log('OK');
 })();
+
+{
+ const {wallet}=require('./cuenta-unica.cjs')
+ const t=Date.UTC(2026,11,29,12),m=60000
+ const profile=i=>({name:'p'+i,events:[],log:[],positions:[],start:t})
+ const a=Array.from({length:34},(_,i)=>profile(i))
+ function add(i,start,s,L,net){
+  const row={t:start,id:'I'+i,s,L,stop:L-s*100,target:L+s*300,qty:.01,risk:.006,until:start+5*m}
+  const emit=(type,at)=>a[i].events.push({...row,type,at})
+  emit('Señal',start);emit('Entrada',start+m)
+  if(net==null)a[i].positions.push({...row,status:'Abierta'})
+  else{
+   emit('Cierre',start+2*m)
+   a[i].log.push({...row,closed:start+m,pnl:net,fees:.1})
+  }
+ }
+ add(0,t,1,50000,8)
+ add(28,t,1,50000,2)
+ add(1,t+m,-1,50500,3)
+ add(2,t+2*m,-1,49500,-1)
+ add(3,t+1445*m,1,50000)
+ add(4,t+1446*m,1,49900)
+ add(5,t+1447*m,1,49800)
+ const w=wallet(a,t+1450*m)
+ assert.deepEqual(w.log.map(x=>x.owner),[28,2])
+ assert.equal(w.balance,250+w.log[0].pnl+w.log[1].pnl)
+ assert.equal(w.log[0].fees,.1*w.log[0].qty/.01)
+ assert.equal(w.positions.length,2)
+ assert(w.positions.every(x=>x.s===1))
+ assert(w.positions.reduce((v,p)=>v+p.loss,0)<=w.balance*.01)
+ assert(w.rejected.some(x=>x.reason==='Dirección opuesta'))
+}

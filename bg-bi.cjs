@@ -182,7 +182,7 @@ function account(b,pay,rows,since=start,profile=0,collect){
    const child=second(b,x,p)
    if(child){child.unit=child.R+.0002*child.L+.0006*p.stop-.00000005*s*p.stop;queue.push(child)}
   }
-  const emit=(at,type,target=p.target)=>events.push({at,t,id,s,type,L,stop:p.stop,target,qty,risk:budget,until:p.until,deadline:p.deadline,pnl:type==='Cierre'?p.pnl:undefined})
+  const emit=(at,type,target=p.target)=>events.push({at,t,id,s,type,L,initialStop:p.initialStop,stop:p.stop,target,qty,risk:budget,until:p.until,deadline:p.deadline,pnl:type==='Cierre'?p.pnl:undefined})
   emit(t,'Señal',x.target)
   if(p.fill)emit(p.fill+m,'Entrada',x.target)
   if(p.extended)emit(p.extended,'TP ampliado',p.firstTarget??p.target)

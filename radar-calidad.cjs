@@ -110,7 +110,7 @@ function build(b,pay,signals,start,third=start,fourth=start,fifth=fourth,sixth=D
   const rows=i>=2?source.filter(x=>x.t>=since).map(i>=12?x=>runner(x,i===12?75:60):i===2?three:i===3?adaptive:x=>x.id==="Impulso"?{...adaptive(x),until:x.t+90*m}:i>=10?k45(x):x):signals;
   const plans=[],r=simulate(sample,pay,rows.filter(x=>!blocked||x.t<blocked),250,.0001,p.risk,'base',plans,i>=6?timing.missed:null,rejected),events=[];
   for(const x of plans){
-   const add=(at,type)=>events.push({at,type,t:x.t,id:x.id,s:x.s,L:x.L,stop:x.stop,target:x.extended&&at<x.extended?x.initialTarget:x.secondExtended&&(at<x.secondExtended||type==="TP ampliado")?x.firstTarget:x.target,qty:x.qty,risk:x.budget,until:x.until,deadline:x.deadline,reason:x.reason,pnl:type==='Cierre'?x.pnl:undefined});
+   const add=(at,type)=>events.push({at,type,t:x.t,id:x.id,s:x.s,L:x.L,initialStop:x.initialStop,stop:x.stop,target:x.extended&&at<x.extended?x.initialTarget:x.secondExtended&&(at<x.secondExtended||type==="TP ampliado")?x.firstTarget:x.target,qty:x.qty,risk:x.budget,until:x.until,deadline:x.deadline,reason:x.reason,pnl:type==='Cierre'?x.pnl:undefined});
    add(x.t,'Señal');
    if(x.status==='Descartada'){add(x.t+m,'Cruce antes de 30 s');continue}
    if(i>=6&&x.status==='Pendiente'&&x.t===b.at(-1)[0]+m)x.status='Verificando 30 s';
