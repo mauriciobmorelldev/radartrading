@@ -212,7 +212,7 @@ assert(Math.abs(estimate({...short,carryUnit:-2},250,48212.6).now-example.now-.0
  const elems={capital:{value:'250',validity:{valid:true}},followBalance:{checked:true},account:{selectedIndex:0},activePlans:{replaceChildren(){},add(){}},numbers:{},balanceInfo:{}}
  const saved=new Map()
  const data={valid:true,accounts:[{name:'A',balance:250.955,active:short},{name:'B',balance:220,active:short}],charts:{1:[[0,0,0,0,48500]]}}
- const calculate=vm.runInNewContext(script.slice(script.indexOf('function estimate'),script.indexOf('function render()'))+';calculate',{data,$:id=>elems[id],Option:function(){},fmt:String,time:String,side:String,localStorage:{getItem:k=>saved.get(k)??null,setItem:(k,v)=>saved.set(k,v)}})
+ const calculate=vm.runInNewContext(script.slice(script.indexOf('function estimate'),script.indexOf('function render()'))+';calculate',{data,quote:()=>48500,liveBar:()=>null,$:id=>elems[id],Option:function(){},fmt:String,time:String,side:String,localStorage:{getItem:k=>saved.get(k)??null,setItem:(k,v)=>saved.set(k,v)}})
  calculate()
  assert.equal(elems.capital.value,'250.96')
  elems.account.selectedIndex=1

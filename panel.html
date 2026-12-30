@@ -18,30 +18,72 @@
 #numbers .row{margin:12px 0;gap:14px;flex-wrap:wrap}
 #numbers strong{display:block;font-size:1.15rem;font-variant-numeric:tabular-nums}
 #sizing select{max-width:100%}
-</style><main>
-<header><nav><b>◈ RADAR</b><span class="tag">DEMO · Órdenes simuladas</span></nav><nav><span id="state">Conectando…</span><button id="bell" aria-pressed="false">Activar alertas · 34 planes</button><button id="try">Probar aviso</button></nav></header>
-<p id="feed">Consultando Binance Futures…</p>
-<section id="home"><div class="row"><div><b>PLAN PRINCIPAL · DEMO</b><h2>Cartera BTC · Ganadora + Manual + K</h2><small>Saldo demo compartido · Hasta dos posiciones · Doble deslizamiento</small></div><div><div id="balance">—</div><small id="stats"></small></div></div><div id="livePlans" role="status"></div></section>
-<div id="alert" role="status"></div><details><summary>Avisos recientes · 34 simulaciones</summary><div id="inbox"></div></details>
-<section><div class="row"><h2>Diagnóstico · Manual + K</h2><small>Último cierre de cada patrón · ART</small></div>
+body{background:#07090b;color:#edf0f4;font:14px Arial,sans-serif;font-variant-numeric:tabular-nums;--line:#2a3036;--gold:#ffc445;--muted:#a1aab6}
+main{max-width:1900px;padding:0 12px 28px;margin:auto}
+header{padding:10px 8px;border-color:var(--line);margin-bottom:12px}header strong{font-size:21px;color:var(--gold);letter-spacing:.5px}header a{color:#eee;padding:6px 12px;border-left:1px solid var(--line)}header a:first-of-type,#bell{color:var(--gold)}#bell{background:#241e10;border-color:#735522}
+button,select,.tag,#sizing input[type=number]{background:#12161a;border-color:#343b43;border-radius:6px;font-size:13px;padding:8px 10px}button:hover,button[aria-pressed=true]{color:var(--gold);background:#2d2411;border-color:#8d6d2e}
+section,article,#dock,#home,#scan details{background:#0e1114;border:1px solid var(--line);border-radius:9px;margin:0;min-width:0}
+#terminal{display:grid;grid-template-columns:minmax(0,1fr) clamp(322px,26vw,410px);gap:10px}
+#market{background:#0a0d10;padding:0;display:flex;flex-direction:column;overflow:hidden}
+.ticker,.toolbar,.symbol,#dock button,.direction{display:flex;align-items:center;gap:12px}
+.ticker,.toolbar,#dock nav{padding:12px 16px;border-bottom:1px solid var(--line);background:#0e1114}
+.ticker{justify-content:space-between}.symbol i{font:700 25px/38px Arial;text-align:center;background:#f7931a;color:white;border-radius:50%;width:38px;transform:rotate(12deg)}
+h1{font-size:20px;letter-spacing:0}h1 small,.tag{font-size:11px;font-weight:500;color:#ddd;background:#212529;padding:3px 5px;border-radius:4px;vertical-align:middle}
+#price{font-weight:600;font-size:23px;margin:0}#change{font-size:12px;margin-top:4px}
+.metric{border-left:1px solid var(--line);padding-left:14px;font-size:12px;color:var(--muted)}.metric b{display:block;color:white;font-size:14px;margin-top:6px}
+.toolbar{gap:4px;padding:6px 12px}.toolbar button,#dock button{background:none;border-color:transparent;font-weight:600;color:#c6ccd5}.toolbar button[aria-pressed=true],#dock button[aria-pressed=true]{background:#282110;color:var(--gold)}
+#stream{margin-left:auto;font-size:12px}#ohlc,#feed{color:var(--muted);padding:9px 15px;font-size:12px}#feed{border-top:1px solid var(--line)}
+canvas{margin:0;cursor:crosshair;flex:auto;height:clamp(320px,42vh,650px);min-height:0;flex-basis:clamp(320px,42vh,650px)}
+#ticket{padding:15px}#ticket label,#ticket details{display:block;font-size:13px;color:var(--muted);margin-top:16px}#account{width:100%;margin-top:7px;color:white}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.pair>div{padding:11px;border:1px solid var(--line);border-radius:6px;font-size:12px;color:var(--muted)}.pair strong{display:block;font-size:16px;margin-top:7px}#cash{color:white}
+.up{color:#1dd9a2}.down{color:#ff586a}.direction{padding:9px 12px;border-radius:5px;background:#0b2922;font-weight:bold;margin:10px 0}.direction.down{background:#30161e}.direction span{color:var(--gold)}.direction small{margin-left:auto}
+dl{display:grid;grid-template-columns:42% 58%;align-items:center;gap:6px 0;margin:12px 0}dt{font-size:13px;color:#c3c8d0}dd{margin:0;text-align:right;background:#090c0f;padding:7px 10px;border:1px solid var(--line);border-radius:5px;font-weight:600}
+#dock{margin:10px 0;overflow:hidden}#dock nav{padding:0 6px;gap:0;flex-wrap:nowrap;overflow:auto}#dock button{gap:7px;padding:13px 18px;border-radius:0;border-bottom:2px solid transparent}#dock button[aria-pressed=true]{border-bottom-color:var(--gold)}
+#dock section{border:none;padding:14px}#dock h2{font-size:15px}.scroll{margin:8px -6px 0}td,th{border-color:var(--line);font-size:13px}#since,#worker{display:inline-block;font-size:12px;margin:8px 12px 0 0}
+main>details,footer{color:#b6bec9;padding:14px 4px}#alert:not(:empty){margin:8px 0;max-height:145px;overflow:auto}#home{margin-bottom:12px}
+@media(max-width:1150px){.metric:last-child{display:none}}
+@media(max-width:1020px){.metric{display:none}}
+@media(max-width:830px){#terminal{grid-template-columns:100%}.metric:not(:last-child){display:block}header nav{flex-wrap:wrap}canvas{flex-basis:340px}}
+@media(max-width:620px){main{padding:0 5px 12px}.metric:not(:last-child){display:none}header{gap:6px;padding:9px 5px;margin-bottom:5px}header nav{justify-content:space-between;width:100%}header strong{font-size:17px}header a{padding:4px}#state{font-size:11px}#bell,#try{font-size:11px;padding:6px}header .tag{position:absolute;top:11px;left:103px}header nav:first-child a:first-of-type{margin-left:auto}.ticker{padding:11px 10px;gap:3px}.symbol{gap:6px}.symbol i{font-size:20px;line-height:30px;width:30px}h1,#price{font-size:16px}#change{font-size:10px}.toolbar{padding:5px}.toolbar button,#dock button{font-size:12px;padding:8px 6px}#ohlc,#feed,#stream{font-size:10px}#ohlc,#feed{padding:8px}#dock svg{display:none}canvas{flex-basis:285px}#ticket{padding:12px}}
+@media(max-width:365px){header .tag{position:static}.symbol i{display:none}}
+#ohlc{white-space:pre-wrap}#events td:nth-child(5){color:var(--gold)}#events td:first-child{color:#c0c8d2}</style><main>
+<header><nav><strong>◎ RADAR</strong><a href="#terminal">Terminal</a><a href="#lab" onclick="$('lab').open=true">Laboratorio</a></nav><nav><span id="state">Conectando…</span><span class="tag">DEMO</span><button id="bell" aria-pressed="false">Activar alertas · 34 planes</button><button id="try">Probar aviso</button></nav></header>
+<div id="alert" role="status"></div>
+<div id="terminal">
+<section id="market">
+<div class="ticker"><div class="symbol"><i>₿</i><div><h1>BTCUSDT <small>Perpetuo</small></h1><small>Binance Futures · USDT</small></div></div>
+<div><strong id="price">—</strong><div id="change"></div></div><div class="metric">Máx. 24 h<b id="high24">—</b></div><div class="metric">Mín. 24 h<b id="low24">—</b></div><div class="metric">Vol. 24 h · BTC<b id="vol24">—</b></div></div>
+<div class="toolbar"><span hidden><select id="tf" aria-label="Velas"><option value="1">1 min</option><option value="5" selected>5 min</option><option value="15">15 min</option><option value="60">1 hora</option></select></span><button data-tf="1">1m</button><button data-tf="5">5m</button><button data-tf="15">15m</button><button data-tf="60">1h</button><button id="levels" aria-pressed="true">Niveles</button><span id="stream">Conectando…</span></div>
+<div id="ohlc"></div><canvas id="chart" aria-label="Velas BTCUSDT y niveles del plan"></canvas>
+<div id="feed">Consultando Binance Futures…</div></section>
+<section id="ticket"><div class="row"><h2>Operación demo</h2><small>BTCUSDT</small></div><label>Plan de operación<select aria-label="Cuenta" autocomplete="off" id="account"><option>Calidad</option><option>Protección suave</option><option>Calidad 3R · 16 h</option><option>Adaptativa 3R–6R</option><option>Adaptativa · 90 min</option><option>90 min · Mínimo sáb / 05 h</option><option>Manual · 30 s</option><option>Manual + K</option><option>Flexible · 1,20 ATR</option><option>Flexible · 1,21 ATR</option><option>Flexible · 1,20 ATR · K 4,5R</option><option>Flexible · 1,21 ATR · K 4,5R</option><option>Flexible · 1,20 ATR · Extensión 75 min</option><option>Flexible · 1,20 ATR · Extensión 60 min + K7</option><option>Pendiente libre · 20%</option><option>Pendiente libre · 25%</option><option>Pendiente libre · 20% + U20</option><option>Y1 + Z2</option><option>Y2 + Z2</option><option>AA · Moderado</option><option>AA · Equilibrado</option><option>AA · Agresivo</option><option>BG + BI</option><option>BG + BI + BQ + BU</option><option>BG + BI + BQ + BR + BS + BU</option><option>24 + CG</option><option>24 + CC + CF + CI</option><option>CG + CJ + CK + CL + CM + CO</option><option selected>Cartera BTC · Ganadora + Manual + K</option><option>Cartera BTC · Ganadora + Manual + K + BG</option><option>Cartera BTC · BG + TP Mecha M5</option><option>Cartera BTC · Mecha M5 · Calidad 25x</option><option>Cartera BTC · Mecha M5 · Conservadora 25x</option><option>Cartera BTC · S8 dinámica 25x</option></select></label>
+<small id="view" hidden></small><div class="pair"><div>Saldo del plan<strong id="cash">—</strong></div><div>PnL flotante est.<strong id="float">—</strong></div></div>
+<div id="orders"></div><details><summary>Detalles de la señal</summary><div id="plan"></div></details></section></div>
+<div id="dock"><nav><button data-pane="historyPane"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 1 3 7M3 5v7h6M12 7v5l4 2"/></svg>Registro</button><button data-pane="diagnostics"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h5l3-9 4 18 3-9h5"/></svg>Diagnóstico</button><button data-pane="pre"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17h16l-2-4V9a6 6 0 0 0-12 0v4zM10 20q2 3 4 0"/></svg>Prealertas</button><button data-pane="sizing"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h16v20H4zM8 7h8M8 12h1m6 0h1M8 17h1m6 0h1"/></svg>Calculador</button></nav>
+<section id="historyPane"><div class="row"><h2>Registro de señales y ejecuciones</h2><button id="csv">Exportar cierres ↓</button></div><div class="scroll" id="events"></div><p id="since"></p><p id="worker"></p></section>
+
+<section id="diagnostics" hidden><div class="row"><h2>Diagnóstico · Manual + K</h2><small>Último cierre de cada patrón · ART</small></div>
 <div id="scan"></div><small>Abrí cada patrón para ver los controles. El sesgo indica qué lado se evalúa. Solo «Señal» indica un patrón confirmado.</small>
 <div id="reject"></div></section>
-<details><summary>¿Cuándo hay una entrada?</summary><p><b>Señal · Pendiente</b> indica que el radar dejó una orden límite simulada. Puede vencer sin ejecutarse. <b>Entrada · Abierta</b> confirma que la simulación registró la ejecución. El gráfico abre con la cartera BTC. Recibís avisos de las 34 simulaciones en cualquier vista. Los eventos coincidentes se agrupan por precio y objetivo. <b>Cierre</b> muestra el resultado neto.</p><p>Activá las alertas en cada sesión y probá el aviso. Mantené la pestaña abierta. Si el navegador se suspende, revisá el registro al volver. Los avisos son del simulador y no envían órdenes al exchange.</p></details>
-<section><h2>Prealertas · BTC · Todos los planes</h2><div id="preview" role="status"></div>
+
+<section id="pre" hidden><h2>Prealertas · BTC · Todos los planes</h2><div id="preview" role="status"></div>
 <small>Si la vela cerrara así con el volumen acumulado. Puede desaparecer o quedar fuera por límites de riesgo. C hasta 2 min antes, F3.2 y K hasta 5 min e Impulso hasta 10 min. Al confirmar la señal se muestran los niveles. La simulación verifica los primeros 30 s al cierre del minuto.</small>
 <p id="latency"></p><small id="window"></small> <button id="download">Exportar tiempos ↓</button></section>
-<section><div class="row"><div><h1>BTCUSDT <span id="price">—</span></h1><small>Perpetuo · <span id="view"></span></small></div>
-<nav><select aria-label="Cuenta" autocomplete="off" id="account"><option>Calidad</option><option>Protección suave</option><option>Calidad 3R · 16 h</option><option>Adaptativa 3R–6R</option><option>Adaptativa · 90 min</option><option>90 min · Mínimo sáb / 05 h</option><option>Manual · 30 s</option><option>Manual + K</option><option>Flexible · 1,20 ATR</option><option>Flexible · 1,21 ATR</option><option>Flexible · 1,20 ATR · K 4,5R</option><option>Flexible · 1,21 ATR · K 4,5R</option><option>Flexible · 1,20 ATR · Extensión 75 min</option><option>Flexible · 1,20 ATR · Extensión 60 min + K7</option><option>Pendiente libre · 20%</option><option>Pendiente libre · 25%</option><option>Pendiente libre · 20% + U20</option><option>Y1 + Z2</option><option>Y2 + Z2</option><option>AA · Moderado</option><option>AA · Equilibrado</option><option>AA · Agresivo</option><option>BG + BI</option><option>BG + BI + BQ + BU</option><option>BG + BI + BQ + BR + BS + BU</option><option>24 + CG</option><option>24 + CC + CF + CI</option><option>CG + CJ + CK + CL + CM + CO</option><option selected>Cartera BTC · Ganadora + Manual + K</option><option>Cartera BTC · Ganadora + Manual + K + BG</option><option>Cartera BTC · BG + TP Mecha M5</option><option>Cartera BTC · Mecha M5 · Calidad 25x</option><option>Cartera BTC · Mecha M5 · Conservadora 25x</option><option>Cartera BTC · S8 dinámica 25x</option></select><select id="tf" aria-label="Velas"><option value="1">1 min</option><option value="5" selected>5 min</option><option value="15">15 min</option><option value="60">1 hora</option></select></nav></div>
-<canvas id="chart" aria-label="Velas cerradas y niveles de la operación seleccionada"></canvas>
-<div id="plan"></div></section>
-<section id="sizing"><div class="row"><h2>Calculador · Demo 25×</h2><label><input id="followBalance" type="checkbox" checked> Usar saldo actualizado del plan</label><label>Capital en USDT <input id="capital" type="number" min="0.01" step="0.01" value="250" inputmode="decimal" readonly></label></div><p id="balanceInfo" aria-live="polite"></p>
+
+<section id="sizing" hidden><div class="row"><h2>Calculador · Demo 25×</h2><label><input id="followBalance" type="checkbox" checked> Usar saldo actualizado del plan</label><label>Capital en USDT <input id="capital" type="number" min="0.01" step="0.01" value="250" inputmode="decimal" readonly></label></div><p id="balanceInfo" aria-live="polite"></p>
 <label>Operaciones del radar <select id="activePlans"><option>Ver planes activos</option></select></label>
 <div id="numbers" aria-live="polite"></div>
 <small>El plan reinvierte ganancias y descuenta pérdidas al cerrar. Cada simulación tiene su propio saldo. Desmarcá la opción para simular otro capital con el riesgo de la señal original. Paso de 0,001 BTC, mínimo simulado de 50 USDT y hasta 20% de margen conjunto. Incluye comisiones, deslizamiento a mercado y funding registrado. El funding futuro puede cambiar el resultado. Cambiar tu capital solo modifica este cálculo.</small></section>
+</div>
+<details><summary>Avisos recientes · 34 simulaciones</summary><div id="inbox"></div></details>
+
 <details id="lab"><summary>Laboratorio · Comparar 34 simulaciones</summary><p>Los perfiles 26 y 27 usan la base 24 y doble deslizamiento. CG limita el riesgo diario al 1%. CC pausa al ganar 1% diario, CF busca un retroceso tras ganar y CI protege ganancias por etapas. Las pausas siguen el horario argentino y respetan las posiciones abiertas. El perfil 28 agrega ajustes por volatilidad, volumen, tendencia y ganancia diaria, con extensión de objetivo y protección de capital. En BG + TP Mecha M5, los cortos de la Ganadora pueden usar como objetivo una mecha bajista M5 sin volver a tocar de las últimas cuatro horas, a una distancia de 2R a 5R. Calidad 25x y Conservadora 25x ajustan el riesgo de Mecha M5 por dirección de la última hora, volatilidad M5 y costos. Con 0–1, 2 o 3 confirmaciones aplican respectivamente −5%, 0%, +20% o −20%, 0%, +10%. S8 alterna entre Calidad y Conservadora según el volumen de 5 min y la dirección de 1 h. Incluye Pendiente libre 20% solo si no hay posiciones ni órdenes pendientes y todavía no hubo entradas en el día. Máximo dos entradas diarias. Las 34 alternativas parten de 250 USDT cada una y se comparan por separado. Sus saldos no se suman. Los perfiles 9 a 22 evalúan F3.2 las 24 h, K desde 0,30 ATR e Impulso desde 1,20 o 1,21 ATR. Estos perfiles simulan 30 s de demora. BG + BI descarta cruces durante el primer minuto y admite dos posiciones del mismo lado con riesgo conjunto de hasta 0,8%. Las dos variantes BQ también esperan 60 s y admiten dos posiciones. Ajustan el riesgo por sesión UTC y reinvierten ganancias hasta un riesgo conjunto del 1%. BR y BS añaden régimen de mercado y ajuste progresivo. El prefijo BG- indica la segunda entrada. Las variantes con extensión suman 1R al objetivo si un cierre posterior a la vela de entrada alcanza +1R dentro del plazo. La de 75 min parte de K a 4,5R. La de 60 min usa K a 7R y añade 1R al objetivo inicial de C. Las ocho de pendiente libre usan la extensión de 60 min. En F3.2 omiten la pendiente de la EMA20 y limitan el costo al 20% o al 25% de 1R. Compará períodos coincidentes porque las fechas de inicio son distintas. U20 aumenta el riesgo un 20% con tendencia, volumen y MACD a favor, salvo en horarios protegidos. Y1 y Y2 usan el límite de costo del 20% y reducen el riesgo desde caídas del 6% y 5% respectivamente. Z2 puede sumar otro 1R desde +2R al cierre de 15 min con volumen y MACD favorables. Los tres perfiles AA ajustan el riesgo por confluencia de patrones, resultados semanales y volatilidad. Moderado y Agresivo usan Y2 + Z2 con 4 h de confluencia. Equilibrado usa Y1 + Z2 con 3 h. El máximo previsto es 1% o 1,25% en Agresivo. El diagnóstico y la medición de tiempos siguen en Manual + K. Cambiar de vista solo afecta al gráfico, el registro y la exportación.</p><div class="grid" id="cards"></div></details>
-<section><div class="row"><h2>Registro de señales y ejecuciones</h2><button id="csv">Exportar cierres ↓</button></div><p id="since"></p><p id="worker"></p><div class="scroll" id="events"></div></section>
+
+<section id="home"><div class="row"><div><b>PLAN PRINCIPAL · DEMO</b><h2>Cartera BTC · Ganadora + Manual + K</h2><small>Saldo demo compartido · Hasta dos posiciones · Doble deslizamiento</small></div><div><div id="balance">—</div><small id="stats"></small></div></div><div id="livePlans" role="status"></div></section>
+
+<details><summary>¿Cuándo hay una entrada?</summary><p><b>Señal · Pendiente</b> indica que el radar dejó una orden límite simulada. Puede vencer sin ejecutarse. <b>Entrada · Abierta</b> confirma que la simulación registró la ejecución. El gráfico abre con la cartera BTC. Recibís avisos de las 34 simulaciones en cualquier vista. Los eventos coincidentes se agrupan por precio y objetivo. <b>Cierre</b> muestra el resultado neto.</p><p>Activá las alertas en cada sesión y probá el aviso. Mantené la pestaña abierta. Si el navegador se suspende, revisá el registro al volver. Los avisos son del simulador y no envían órdenes al exchange.</p></details>
 <footer><details><summary>Cómo interpretar el radar</summary><p>Las primeras 22 simulaciones empiezan con 250 USDT y una posición a la vez. Calidad usa riesgo de 0,35–0,60% según volatilidad y lo multiplica por 1,30 con barrida favorable. Protección suave aplica además un recorte del 10% desde una caída del 5%, y del 20% desde el 8%. Desde el 12% admite solo barridas a medio riesgo. Calidad 3R usa el mismo riesgo que Calidad y cambia solo Impulso a objetivo 3R con cierre máximo a 16 horas. Adaptativa aplica 6R en Impulso con tendencia, volumen superior al 120% de la media y cierre en el extremo favorable del 20%. En los demás impulsos usa 3R. La quinta cuenta cancela las órdenes de Impulso sin ejecutar a los 90 minutos en vez de 120. La sexta replica la quinta y limita el tamaño al mínimo simulado los sábados o entre 05:00 y 05:59 ART según la hora de señal. La séptima copia la sexta y simula colocar la orden a los 30 segundos desde la señal. Al cierre del primer minuto verifica si el precio ya había cruzado el límite antes de esos 30 segundos y, en ese caso, descarta la entrada. Si faltan transacciones, pausa esa cuenta. Manual + K agrega las barridas del rango asiático en Londres y Nueva York, con objetivo 3R y vigencia de 60 min. Comparte el tope semanal de ocho entradas entre los cuatro patrones. Caída sobre saldo cerrado. Las comisiones simuladas son 0,02% maker y 0,05% taker, con 0,01% de deslizamiento en salidas a mercado y financiación histórica.</p></details>
-<p>Simulación sin envío de órdenes. Horarios de Argentina. El gráfico usa velas completas. Los eventos se confirman al cierre de cada minuto. Si se interrumpe la conexión se reconstruye el historial. Para recibir avisos del navegador dejá abierta esta pestaña. El servidor reconstruye cada minuto faltante al consultar.</p></footer></main>
+<p>Simulación sin envío de órdenes. Horarios de Argentina. La última vela puede estar en formación. Los eventos se confirman al cierre de cada minuto. Si se interrumpe la conexión se reconstruye el historial. Para recibir avisos del navegador dejá abierta esta pestaña. El servidor reconstruye cada minuto faltante al consultar.</p></footer></main>
 <script>
 const $=id=>document.getElementById(id),fmt=(n,d=2)=>n.toLocaleString('es-AR',{minimumFractionDigits:d,maximumFractionDigits:d}),time=(t)=>new Date(t-10800000).toISOString().slice(5,16).replace('T',' '),side=x=>x.s>0?'LONG':'SHORT',color=n=>n<0?'down':'up';
 let data,enabled=false,ctx,timeout;
@@ -53,21 +95,117 @@ function notice(msg,test=false){
 }
 $('bell').onclick=async()=>{enabled=!enabled;$('bell').setAttribute('aria-pressed',enabled);$('bell').textContent=enabled?'Silenciar alertas':'Activar alertas · 34 planes';if(enabled){sound();if(window.Notification?.permission==='default')try{await Notification.requestPermission()}catch{}$('alert').textContent='34 planes · Sonido activo en esta pestaña · Avisos de escritorio '+(window.Notification?.permission==='granted'?'activos':'sin permiso')}else $('alert').textContent=''};
 $('try').onclick=()=>notice('Prueba de alerta · Sin operación',true);
-function draw(){
- if(!data?.accounts)return;
- const el=$('chart'),w=el.clientWidth,h=el.clientHeight,d=devicePixelRatio||1;
- el.width=w*d;el.height=h*d;const c=el.getContext('2d');c.scale(d,d);
- const a=data.accounts[$('account').selectedIndex],p=data.valid?a.active:null,b=data.charts[$('tf').value].slice(w<600?-40:-98);
- const levels=p?[[p.L,'Entrada','#88bcff'],[p.stop,'SL','#ff8394'],[p.target,'TP','#52d9b7']]:[];
- let lo=Math.min(...b.map(v=>v[3]),...levels.map(v=>v[0])),hi=Math.max(...b.map(v=>v[2]),...levels.map(v=>v[0]));
- const pad=(hi-lo)*.08||1;lo-=pad;hi+=pad;
- const right=w-86,gap=right/b.length,y=n=>10+(hi-n)/(hi-lo)*(h-42);
- function line(x,u,z,v,col){c.strokeStyle=col;c.beginPath();c.moveTo(x,u);c.lineTo(z,v);c.stroke()}
- c.font='11px system-ui';c.fillStyle='#90a6be';
- for(let j=0;j<=5;j++){const n=lo+j*(hi-lo)/5;line(0,y(n),right,y(n),'#233143');c.fillText(fmt(n,1),right+7,y(n)+4)}
- b.forEach(([t,o,high,low,close],i)=>{const x=gap*(i+.5),col=close>=o?'#53d8b4':'#f17788';line(x,y(high),x,y(low),col);c.fillStyle=col;c.fillRect(x-gap*.33,Math.min(y(o),y(close)),gap*.66,Math.max(1,Math.abs(y(o)-y(close))));if(i%Math.ceil(85/gap)===0){c.fillStyle='#92a6bd';c.fillText(time(t).slice(-5),gap*i,h-9)}});
- for(const [v,label,col] of levels){c.setLineDash([4,4]);line(0,y(v),right,y(v),col);c.fillStyle='#101a28';c.fillRect(0,y(v)-9,118,17);c.fillStyle=col;c.fillText(label+' '+fmt(v,1),4,y(v)+4)}
+const tfName=n=>n==='60'?'1h':n+'m'
+const bars={},latest={},canvas=$('chart')
+let socket,retry=0,pointer=null,started=0,received=0,lastTicket=0
+function liveBar(){
+ const bar=latest[$('tf').value]
+ return bar&&performance.now()-bar.seen<10000&&bar.event>=data.end?bar:null
 }
+function quote(){return liveBar()?.row[4]??data.charts[1].at(-1)[4]}
+function connect(){
+ started=performance.now()
+ const names=['1m','5m','15m','1h'].map(v=>'btcusdt@kline_'+v).concat('btcusdt@ticker')
+ const ws=socket=new WebSocket('wss://fstream.binance.com/market/stream?streams='+names.join('/'))
+ ws.onmessage=e=>{
+  if(ws!==socket)return
+  const v=JSON.parse(e.data).data
+  if(v?.s!=='BTCUSDT'||(data&&v.E<data.end))return
+  received=performance.now();retry=0
+  if(v.e==='24hrTicker'){
+   latest.ticker=received
+   for(const [key,value] of [['high24',v.h],['low24',v.l],['vol24',v.v]])$(key).textContent=fmt(+value,1)
+   $('change').textContent=(+v.P>=0?'+':'')+fmt(+v.P)+'% · 24 h'
+   $('change').className=color(+v.P)
+   return
+  }
+  const k=v.k,n=k?.i==='1h'?'60':k?.i.slice(0,-1)
+  if(!k||!['1','5','15','60'].includes(n)||v.E<=latest[n]?.event)return
+  const row=[k.t,+k.o,+k.h,+k.l,+k.c]
+  if(!row.every(Number.isFinite)||row[4]<=0)return
+  latest[n]={row,event:v.E,seen:received,closed:k.x}
+  const map=bars[n]??=new Map()
+  map.set(k.t,row)
+  if(map.size>120)map.delete(map.keys().next().value)
+  if(n===$('tf').value)draw()
+ }
+ ws.onclose=()=>{if(socket===ws)setTimeout(connect,Math.min(20000,1000*2**retry++))}
+ ws.onerror=()=>ws.close()
+}
+function ticket(a,price){
+ $('cash').textContent=fmt(a.balance)+' USDT'
+ const list=data.valid&&!a.blocked?(a.positions||[a.active]).filter(Boolean):[]
+ const opened=list.filter(x=>x.status==='Abierta')
+ const pnl=opened.reduce((s,p)=>s+estimate(p,a.balance,price,0,0,false,true).now,0)
+ $('float').textContent=opened.length?(pnl>=0?'+':'')+fmt(pnl)+' USDT':'—'
+ $('float').className=opened.length?color(pnl):''
+ const rows=list.map(p=>{
+  const field=(label,v,unit='USDT')=>'<dt>'+label+'</dt><dd>'+v+' <small>'+unit+'</small></dd>'
+  return '<div class="direction '+color(p.s)+'">'+side(p)+' <span>25×</span><small>'+p.id+' · '+p.status+'</small></div><dl>'+
+  field('Entrada',fmt(p.L))+field('Objetivo (TP)',fmt(p.target))+field('Stop loss (SL)',fmt(p.stop))+field('Margen',fmt(p.qty*p.L/25))+field('Cantidad',fmt(p.qty,3),'BTC')+'</dl><div class="row"><small>Nominal '+fmt(p.qty*p.L)+' USDT</small><small>Riesgo '+fmt(p.loss)+' USDT</small></div>'
+ }).join('')
+ const html=rows||'<p>'+$('plan').textContent+'</p>'
+ if($('orders').innerHTML!==html)$('orders').innerHTML=html
+}
+function draw(){
+ if(!data?.accounts)return
+ const n=$('tf').value,live=liveBar(),price=quote(),a=data.accounts[$('account').selectedIndex]
+ $('price').textContent=fmt(price)
+ $('stream').textContent=live?'● En vivo · '+(live.closed?'Cerrada':'En formación'):'Último cierre · 1m'
+ $('stream').className=live?'up':''
+ if(!live||performance.now()-(latest.ticker??-Infinity)>10000)for(const k of ['change','high24','low24','vol24'])$(k).textContent='—'
+ ticket(a,price)
+ if(performance.now()-lastTicket>1000&&!$('sizing').hidden){lastTicket=performance.now();calculate(true)}
+ const w=canvas.clientWidth,h=canvas.clientHeight,d=devicePixelRatio||1
+ if(!w||!h)return
+ canvas.width=w*d;canvas.height=h*d
+ const c=canvas.getContext('2d');c.scale(d,d)
+ const history=data.charts[n],merged=new Map(history.map(v=>[v[0],v]))
+ if(live)for(const [t,row] of bars[n])if(t>history.at(-1)[0])merged.set(t,row)
+ const b=[...merged.values()].slice(w<600?-40:-98)
+ const levels=data.valid&&!a.blocked&&$('levels').ariaPressed==='true'?(a.positions||[a.active]).filter(Boolean).flatMap(p=>[[p.L,'Entrada','#ffc043'],[p.stop,'SL','#ff586a'],[p.target,'TP','#18d5ad']]):[]
+ let lo=Math.min(price,...b.map(v=>v[3]),...levels.map(v=>v[0])),hi=Math.max(price,...b.map(v=>v[2]),...levels.map(v=>v[0]))
+ const pad=(hi-lo)*.085||1;lo-=pad;hi+=pad
+ const right=w-(w<600?72:90),gap=right/(b.length+4),y=v=>7+(hi-v)/(hi-lo)*(h-42)
+ function line(x,u,z,v,col){c.strokeStyle=col;c.beginPath();c.moveTo(x,u);c.lineTo(z,v);c.stroke()}
+ c.font=(w<600?'10':'12')+'px Arial';c.fillStyle='#a7b0b9'
+ for(let j=0;j<=7;j++){const v=lo+j*(hi-lo)/7;line(0,y(v),right,y(v),'#1a2025');c.fillText(fmt(v,1),right+7,y(v)+4)}
+ const green='#0ec69e',red='#f34f62'
+ b.forEach(([t,o,high,low,close],i)=>{
+  const x=gap*(i+.5),col=close>=o?green:red
+  if(i%Math.ceil(72/gap)===0){line(x,0,x,h-26,'#181e23');c.fillStyle='#a7b0b9';c.fillText(time(t).slice(-5),Math.max(4,x-12),h-8)}
+  line(x,y(high),x,y(low),col);c.fillStyle=col;c.fillRect(x-gap*.37,Math.min(y(o),y(close)),gap*.74,Math.max(1,Math.abs(y(o)-y(close))))
+ })
+ const col=price>=b.at(-1)[1]?green:red
+ for(const [v,label,tint] of [...levels,[price,'',col]]){
+  const yy=y(v)
+  c.setLineDash(label?[6,5]:[2,2]);line(0,yy,right,yy,tint);c.setLineDash([])
+  if(label){c.fillStyle='#0a0d10';c.fillRect(6,yy-9,55,18);c.fillStyle=tint;c.fillText(label,10,yy+4)}
+  c.fillStyle=tint;c.fillRect(right,yy-9,w-right,18);c.fillStyle='#05090d';c.fillText(fmt(v),right+5,yy+4)
+ }
+ const j=pointer?Math.min(b.length-1,Math.max(0,Math.floor(pointer.x/gap))):b.length-1
+ if(pointer){c.setLineDash([4,4]);line(pointer.x,0,pointer.x,h-26,'#97a2ae');line(0,pointer.y,right,pointer.y,'#97a2ae')}
+ const [t,o,hg,l,cl]=b[j]
+ $('ohlc').textContent=time(t).slice(-5)+'   O '+fmt(o,1)+'   H '+fmt(hg,1)+'   L '+fmt(l,1)+'   C '+fmt(cl,1)
+}
+canvas.onpointermove=e=>{pointer={x:e.offsetX,y:e.offsetY};draw()}
+canvas.onpointerleave=()=>{pointer=null;draw()}
+$('levels').onclick=()=>{$('levels').ariaPressed=String($('levels').ariaPressed!=='true');draw()}
+for(const btn of document.querySelectorAll('[data-tf]')){
+ btn.ariaPressed=String(btn.dataset.tf===$('tf').value)
+ btn.onclick=()=>{for(const el of document.querySelectorAll('[data-tf]'))el.ariaPressed=String(el===btn);$('tf').value=btn.dataset.tf;draw()}
+}
+for(const btn of document.querySelectorAll('[data-pane]')){
+ btn.ariaPressed=String(btn.dataset.pane==='historyPane')
+ btn.onclick=()=>{for(const el of document.querySelectorAll('[data-pane]')){el.ariaPressed=String(el===btn);$(el.dataset.pane).hidden=el!==btn}if(!data)return;calculate()}
+}
+setInterval(()=>{
+ if(performance.now()-Math.max(started,received)>18000&&socket?.readyState<=1)socket.close()
+ if(data&&!liveBar())draw()
+},2000)
+try{connect()}catch{}
+
+
 function estimate(p,capital,price,used=0,riskUsed=0,shared=false,actual=false){
  const {L,s,target,stop}=p,carry=p.carryUnit||0
  const market=v=>v*(1-s*p.exitSlip)
@@ -93,7 +231,7 @@ $('followBalance').onchange=()=>{
 }
 $('capital').oninput=()=>{if($('capital').validity.valid&&+$('capital').value>0)try{localStorage.setItem('radar.capital',$('capital').value)}catch{}calculate()}
 $('activePlans').onchange=()=>{if($('activePlans').value!==''){$('account').selectedIndex=+$('activePlans').value;render()}}
-function calculate(){
+function calculate(tick=false){
  const out=$('numbers'),auto=$('followBalance').checked
  $('balanceInfo').textContent=''
  if(!data?.valid){out.textContent='Cálculo en pausa hasta recibir datos recientes.';return}
@@ -101,29 +239,31 @@ function calculate(){
  const capital=auto?a.balance:+$('capital').value
  if(auto)$('capital').value=Number.isFinite(capital)?capital.toFixed(2):''
  $('balanceInfo').textContent=a.name+' · Saldo demo '+fmt(a.balance)+' USDT · '+(auto?'Cantidad original de cada orden. El resultado abierto todavía no se reinvierte.':'Simulación manual. El saldo del plan se mantiene.')
+ if(!tick){
  list.replaceChildren(new Option('Ver planes activos',''))
  for(const [j,plan] of data.accounts.entries())if(plan.active&&!plan.blocked)list.add(new Option(plan.name+' · '+plan.active.status,String(j)))
  list.value=a.active&&!a.blocked?String(i):''
+ }
  if(!((auto||$('capital').validity.valid)&&capital>0)){out.textContent='Ingresá un capital positivo en USDT.';return}
  if(!a.active||a.blocked){out.textContent=a.name+' · '+(a.blocked?'Plan pausado.':list.length>1?'Sin posición. Elegí un plan activo para simular su entrada.':'En espera de una señal.');return}
  let used=0,risk=0
  const cell=(label,v)=>'<div><small>'+label+'</small><strong>'+v+'</strong></div>'
  const result=v=>'<span class="'+(v>=0?'up':'down')+'">'+(v>0?'+':'')+fmt(v)+' USDT · '+fmt(100*v/capital)+'%</span>'
  out.innerHTML=(a.positions||[a.active]).map(p=>{
-  const z=estimate(p,capital,data.charts[1].at(-1)[4],used,risk,i>=28,auto)
+  const z=estimate(p,capital,quote(),used,risk,i>=28,auto)
   const head='<article><b>'+side(p)+' · '+p.id+' · '+p.status+(p.mode?' · '+p.mode:'')+(p.votes!=null?' · '+p.votes+'/3 confirmaciones':'')+'</b>'
   if(!z)return head+'<p>El riesgo o margen disponible no alcanza el mínimo del simulador.</p></article>'
   used+=z.qty*p.L;risk+=z.risk
-  return head+'<div class="row">'+cell('Cantidad',fmt(z.qty,3)+' BTC')+cell('Margen a 25×',fmt(z.margin)+' USDT')+cell('Posición',fmt(z.qty*p.L)+' USDT')+'</div><div class="row">'+cell('SL · '+fmt(p.stop),result(z.sl))+cell('TP · '+fmt(p.target),result(z.tp))+(p.status==='Abierta'?cell('Cierre estimado · '+time(data.end)+' ART',result(z.now)):'')+'</div><small>Entrada '+fmt(p.L)+' · Deslizamiento '+fmt(p.exitSlip*100)+'% · Simulación desde la señal original</small></article>'
+  return head+'<div class="row">'+cell('Cantidad',fmt(z.qty,3)+' BTC')+cell('Margen a 25×',fmt(z.margin)+' USDT')+cell('Posición',fmt(z.qty*p.L)+' USDT')+'</div><div class="row">'+cell('SL · '+fmt(p.stop),result(z.sl))+cell('TP · '+fmt(p.target),result(z.tp))+(p.status==='Abierta'?cell('Cierre estimado · '+time(liveBar()?.event||data.end)+' ART',result(z.now)):'')+'</div><small>Entrada '+fmt(p.L)+' · Deslizamiento '+fmt(p.exitSlip*100)+'% · Simulación desde la señal original</small></article>'
  }).join('')
 }
 function render(){
  if(!data?.accounts)return;
  const {accounts,valid,end,start}=data,i=$('account').selectedIndex,p=accounts[i].active;
  $('worker').textContent=data.queue==='active'&&data.heartbeat?'Último cálculo en segundo plano · '+time(data.heartbeat.processed)+' ART':data.queue==='starting'?'Iniciando seguimiento en segundo plano':'Verificar el seguimiento en segundo plano';
- $('state').className=valid?'up':'down';$('state').textContent=(valid?'● En línea · ':'En pausa · ')+time(end)+' ART';
+ $('state').className=valid?'up':'down';$('state').textContent=(valid?'● Motor activo · ':'Motor en pausa · ')+time(end).slice(-5)+' ART';
  $('price').textContent=fmt(data.charts[1].at(-1)[4],1);
- $('feed').textContent='Binance Futures · '+(valid?'Última vela de 1 min cerrada a las ':'Datos en pausa desde ')+time(end).slice(-5)+' ART · El precio grande corresponde al último cierre de 1 min.';
+ $('feed').textContent='Binance Futures · '+(valid?'Última vela de 1 min cerrada a las ':'Datos en pausa desde ')+time(end).slice(-5)+' ART · Señales al cierre';
  const legacy=accounts[7],main=accounts[28],active=main.active;
  $('view').textContent=accounts[i].name+(i===28?' · Principal':' · Comparación · Avisos globales');
  $('balance').textContent=fmt(main.balance)+' USDT';
@@ -146,7 +286,7 @@ function render(){
  $('events').innerHTML=events.length?'<table><tr><th>Hora ART</th><th>Cuenta</th><th>Evento</th><th>Patrón</th><th>Lado</th><th>Entrada</th><th>SL</th><th>TP</th><th>BTC</th><th>Neto</th></tr>'+events.slice(0,100).map(e=>'<tr>'+[time(e.at),e.name,e.type,e.id,side(e),fmt(e.L),fmt(e.stop),fmt(e.target),e.qty,e.pnl==null?'—':fmt(e.pnl)].map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</table>':'<small>Todavía no hay órdenes simuladas. El registro se completa automáticamente.</small>';
  calculate();draw();
 }
-$('account').selectedIndex=7;
+$('account').selectedIndex=28;
 $('account').onchange=render;$('tf').onchange=draw;window.onresize=draw;
 $('csv').onclick=()=>{if(!data?.accounts)return;const a=document.createElement('a');a.download='btc-demo.csv';a.href=URL.createObjectURL(new Blob([['cuenta,patron,entradaUTC,cierreUTC,lado,btc,precio,SL,TP,salida,motivo,comisiones,deslizamiento,funding,neto,saldo',...[data.accounts[$('account').selectedIndex]].flatMap(k=>k.log.map(x=>[k.name,x.id,new Date(x.fill).toISOString(),new Date(x.closed).toISOString(),side(x),x.qty,x.L,x.stop,x.target,x.exit,x.reason,x.fees,x.slippage,x.funding,x.pnl,x.balance].join(',')))].join('\n')],{type:'text/csv'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
 let records=[];
