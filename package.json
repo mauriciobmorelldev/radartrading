@@ -6,7 +6,7 @@
     "node": "24.x"
   },
   "scripts": {
-    "test": "node smoke.cjs"
+    "test": "node smoke.cjs && node binance-demo.test.cjs"
   },
   "dependencies": {
     "@vercel/functions": "4.0.8",

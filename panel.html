@@ -65,7 +65,30 @@ main>details,footer{color:#b6bec9;padding:14px 4px}#alert:not(:empty){margin:8px
 <div id="walletMetrics"></div>
 <details id="decisionLog"><summary id="lastDecision">Descartes de la cuenta</summary><div id="denials"></div></details>
 </section>
+<section id="exchange"><details>
+<summary>Binance Futures · DEMO <small id="bnBadge">Sin verificar</small></summary>
+<p>BTCUSDT · Cuenta externa con fondos de prueba. El saldo y los cierres del simulador siguen por separado.</p>
+<button id="bnCheck">Comprobar conexión</button>
+<p id="bnState" role="status">Consultá la cotización y los permisos de Binance Demo.</p>
+<label>Señal de la cuenta única<select id="bnChoice"></select></label>
+<button id="bnReview" disabled>Revisar orden</button>
+<div id="bnTicket" hidden>
+<strong id="bnTerms"></strong>
+<p>Límite FOK · Se ejecuta completa ahora al límite o mejor, o se cancela. Se envían stop y objetivo a mercado por separado después de entrar. Si falla una protección, se intenta cerrar a mercado. Puede quedar exposición.</p>
+<label>Escribí CONFIRMAR DEMO para aceptar<input id="bnAccept" autocomplete="off" spellcheck="false"></label>
+<button id="bnSend" disabled>Enviar a Binance Demo</button> <button id="bnCancel">Cancelar revisión</button>
+</div>
+<p id="bnMessage" role="status"></p>
+<small>Una posición a la vez. Verificá la ejecución y cancelá las protecciones sobrantes en Binance Demo al cerrar. Sin trailing ni cierre por horario en Binance.</small>
+</details></section>
 <style>
+#exchange{margin:10px 0;padding:14px 16px;font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+#exchange summary,#bnTerms,#bnMessage{color:var(--gold);white-space:pre-line}
+#exchange label{display:block;margin:12px 0}
+#exchange input,#exchange select{display:block;width:min(100%,480px);margin-top:5px;background:#10151a;color:inherit;padding:10px;border:1px solid #39404b;border-radius:6px}
+#exchange button:disabled{opacity:.45;cursor:default}
+#bnBadge{margin-left:8px}#bnTicket{margin:14px 0;border-left:2px solid var(--gold);padding-left:12px}
+#bnSend:enabled{background:var(--gold);color:#111}
 #walletHealth{margin:10px 0;padding:13px 16px}#walletHealth h2{font-size:15px}
 #walletMetrics{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:12px 0}
 #walletMetrics strong{display:block;font-size:16px;line-height:1.55}
@@ -310,6 +333,7 @@ function calculate(tick=false){
 }
 function render(){
  if(!data?.accounts)return;
+ syncDemoChoices()
  const {accounts,valid,end,start}=data,i=$('account').selectedIndex,p=accounts[i].active;
  $('worker').textContent=data.queue==='active'&&data.heartbeat?'Último cálculo en segundo plano · '+time(data.heartbeat.processed)+' ART':data.queue==='starting'?'Iniciando seguimiento en segundo plano':'Verificar el seguimiento en segundo plano';
  $('state').className=valid?'up':'down';$('state').textContent=(valid?'● Motor activo · ':'Motor en pausa · ')+time(end).slice(-5)+' ART';
@@ -416,5 +440,78 @@ async function update(){
  }catch{if(data){data.valid=false;render();measure(0)}$('state').textContent='Sin datos recientes · Reintentando'}
  setTimeout(update,data?.valid?Math.max(2000,Math.min(60000,data.end+65000-data.servedAt)):10000)
 }
+let bnBusy=false,bnEnabled=false,bnReview=null,bnExpiry
+function bnControls(){
+ $('bnCheck').disabled=bnBusy
+ $('bnChoice').disabled=bnBusy||!!bnReview
+ $('bnReview').disabled=bnBusy||!!bnReview||!bnEnabled||!$('bnChoice').value
+ $('bnCancel').disabled=bnBusy
+ $('bnSend').disabled=bnBusy||!bnReview||$('bnAccept').value!=='CONFIRMAR DEMO'
+}
+function bnClear(){
+ clearTimeout(bnExpiry)
+ bnReview=null
+ $('bnAccept').value=''
+ $('bnTicket').hidden=true
+ bnControls()
+}
+function syncDemoChoices(){
+ if(bnBusy)return
+ const list=$('bnChoice'),old=list.value
+ const rows=data.valid&&!data.wallet.blocked?data.wallet.positions.filter(p=>['Abierta','Pendiente'].includes(p.status)&&(p.fill?Math.min(p.deadline||Infinity,p.fill+180000):p.until)>Date.now()+5000):[]
+ list.replaceChildren(...rows.map(p=>new Option((p.s>0?'Compra':'Venta')+' · '+p.L+' · '+p.source,p.ref)))
+ if(!rows.length)list.add(new Option('Sin señales vigentes para enviar',''))
+ if(rows.some(p=>p.ref===old))list.value=old
+ if(bnReview&&bnReview.ticket.ref!==list.value)bnClear()
+ bnControls()
+}
+async function bnCall(action){
+ if(bnBusy)return
+ const input={action,ref:$('bnChoice').value}
+ if(action==='send'){
+  if($('bnSend').disabled)return
+  Object.assign(input,{proof:bnReview.proof,expires:bnReview.expires,confirm:$('bnAccept').value})
+ }
+ bnBusy=true
+ bnClear()
+ const msg=$('bnMessage')
+ msg.textContent=action==='send'?'Enviando a Demo…':'Consultando Binance Demo…'
+ try{
+  const res=await fetch('/api/demo',{method:'POST',headers:{'Content-Type':'application/json','X-Radar-Demo':'1'},body:JSON.stringify(input),signal:AbortSignal.timeout(62000)})
+  const out=await res.json()
+  if(!res.ok)throw Error(out.error||'Respuesta inválida')
+  msg.textContent=''
+  if(action==='send'){
+   msg.textContent=({protected:'Entrada ejecutada a '+out.price+' · Binance aceptó SL y TP.',expired:'Cancelada sin ejecución.',rescued:'Falló la protección. Se ejecutó el cierre de emergencia.'})[out.status]+' · '+out.id
+   return
+  }
+  const s=action==='review'?out.state:out
+  bnEnabled=s.enabled
+  $('bnBadge').textContent=!s.configured?'Sin claves':s.enabled?'Envío manual':'Solo lectura'
+  $('bnState').textContent='Demo · Bid '+s.bid+' / Ask '+s.ask+' USDT · '+new Date().toLocaleTimeString()+' · '+(!s.configured?'Faltan claves Demo en el servidor.':s.margin+' '+s.leverage+'× · '+(s.oneWay?'Unidireccional':'Cobertura')+' · '+(s.positions.map(p=>p.qty+' BTC a '+p.price).join(', ')||'Sin posición')+' · '+s.orders+' órdenes y '+s.algos+' condicionales')
+  if(action==='review'){
+   bnReview=out
+   const t=out.ticket
+   $('bnTerms').textContent=t.source+' · '+(t.side==='BUY'?'Comprar':'Vender')+' '+t.qty+' BTC · 25×\nLímite '+t.limit+' · SL '+t.stop+' · TP '+t.target+' USDT\nMargen estimado '+t.margin.toFixed(2)+' USDT · Riesgo simulado '+t.risk.toFixed(2)+' USDT · Vence '+new Date(out.expires).toLocaleTimeString()
+   $('bnTicket').hidden=false
+   bnExpiry=setTimeout(()=>{bnClear();msg.textContent='Revisión vencida.'},Math.max(0,out.expires-Date.now()))
+  }
+ }catch(e){msg.textContent=e.message}
+ finally{
+  if(action==='send'||msg.textContent){
+   bnEnabled=false
+   $('bnBadge').textContent='Volvé a verificar'
+   if(action==='send')msg.textContent+=' Revisá la posición y las órdenes en Binance Demo antes de continuar.'
+  }
+  bnBusy=false
+  if(data?.wallet)syncDemoChoices()
+  bnControls()
+ }
+}
+$('bnCheck').onclick=()=>bnCall('status')
+$('bnReview').onclick=()=>bnCall('review')
+$('bnSend').onclick=()=>bnCall('send')
+$('bnAccept').oninput=bnControls
+$('bnCancel').onclick=bnClear
 update()
 </script></html>
